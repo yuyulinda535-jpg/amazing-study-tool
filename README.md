@@ -1,2 +1,2 @@
-# amazing-studay-tool
+# amazing-study-tool
 all the tools you need when you learn a new language
