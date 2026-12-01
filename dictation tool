@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>听写卡片 · 互动练习</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: #f7f8fc;
+      padding: 12px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-wrap {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 24px;
+      padding: 30px 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05);
+    }
+
+    /* 顶部导航 */
+    .top-nav {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      padding: 6px 14px;
+      border: 1px solid #dce2f0;
+      border-radius: 999px;
+      background: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: #2c3e50;
+    }
+
+    .nav-btn:hover {
+      background: #f0f4ff;
+      border-color: #a0b8e0;
+    }
+
+    .speed-group {
+      margin-left: auto;
+      display: flex;
+      gap: 18px;
+      font-size: 18px;
+      color: #666;
+      font-weight: 500;
+      align-items: center;
+    }
+
+    .speed-group span {
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 20px;
+      transition: background 0.2s;
+    }
+
+    .speed-group span:hover {
+      background: #eef2fa;
+    }
+
+    /* 单词信息 */
+    .word-info {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .word-chinese {
+      font-size: 32px;
+      color: #222;
+      margin-bottom: 8px;
+      line-height: 1.3;
+      font-weight: 500;
+    }
+
+    .word-pos {
+      font-size: 24px;
+      color: #666;
+      font-weight: 400;
+    }
+
+    /* 例句 */
+    .sentence-en {
+      text-align: center;
+      font-size: 36px;
+      font-weight: 600;
+      color: #222;
+      margin-bottom: 18px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .sentence-cn {
+      text-align: center;
+      font-size: 26px;
+      color: #777;
+      margin-bottom: 28px;
+      line-height: 1.4;
+    }
+
+    /* 功能按钮行 */
+    .func-btn-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+
+    .func-btn {
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-weight: 500;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .func-btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-light {
+      background: #e8f2ff;
+      color: #2277dd;
+    }
+
+    .btn-light:hover {
+      background: #d4e6ff;
+    }
+
+    .btn-purple {
+      background: #6b58f5;
+      color: white;
+    }
+
+    .btn-purple:hover {
+      background: #5a47e0;
+    }
+
+    /* 输入区域 */
+    .input-container {
+      width: 100%;
+      position: relative;
+      height: 70px;
+      margin-bottom: 12px;
+    }
+
+    #inputText {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 34px;
+      line-height: 1.4;
+      text-align: center;
+      resize: none;
+      overflow: hidden;
+      font-family: inherit;
+      color: #1e2b3a;
+      caret-color: #5b68f5;
+      padding: 0 6px;
+    }
+
+    #inputText::placeholder {
+      color: #ccc;
+      font-size: 26px;
+    }
+
+    .divider-line {
+      width: 100%;
+      border-top: 2px solid #8ab4f8;
+      margin-bottom: 16px;
+    }
+
+    /* 底部按钮行 */
+    .bottom-btn-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .bottom-btn {
+      padding: 14px 32px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      font-size: 20px;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.2s ease;
+      font-weight: 500;
+      color: #2c3e50;
+    }
+
+    .bottom-btn:hover {
+      background: #f8faff;
+      border-color: #b0c4e0;
+    }
+
+    .bottom-btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: #5b68f5;
+      color: #fff;
+      border-color: #5b68f5;
+    }
+
+    .btn-primary:hover {
+      background: #4a57e0;
+      border-color: #4a57e0;
+    }
+
+    /* 反馈消息 */
+    .feedback-message {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 18px;
+      min-height: 28px;
+      font-weight: 500;
+      transition: opacity 0.2s;
+      color: #2c3e50;
+    }
+
+    /* 高亮动画 */
+    @keyframes pulseGreen {
+      0% { background: #e8f2ff; }
+      50% { background: #c3e6cb; }
+      100% { background: #e8f2ff; }
+    }
+
+    .correct-flash {
+      animation: pulseGreen 0.6s ease;
+    }
+
+    /* 移动端调整 */
+    @media (max-width: 700px) {
+      .card-wrap {
+        padding: 22px 16px;
+      }
+
+      .word-chinese {
+        font-size: 24px;
+      }
+
+      .word-pos {
+        font-size: 18px;
+      }
+
+      .sentence-en {
+        font-size: 26px;
+      }
+
+      .sentence-cn {
+        font-size: 20px;
+      }
+
+      .func-btn {
+        padding: 10px 18px;
+        font-size: 17px;
+      }
+
+      .bottom-btn {
+        padding: 12px 22px;
+        font-size: 17px;
+      }
+
+      #inputText {
+        font-size: 26px;
+      }
+
+      .speed-group {
+        font-size: 15px;
+        gap: 10px;
+        margin-left: 0;
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      .top-nav {
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card-wrap">
+    <!-- 顶部 -->
+    <div class="top-nav">
+      <button class="nav-btn" id="backBtn">← 返回列表</button>
+      <button class="nav-btn" id="vocabBtn">📖 生词本</button>
+      <div class="speed-group">
+        <span id="speed075">0.75×</span>
+        <span id="speed1">1×</span>
+        <span id="speed15">1.5×</span>
+        <span id="pageIndicator">1/5</span>
+      </div>
+    </div>
+
+    <!-- 单词信息 -->
+    <div class="word-info">
+      <div class="word-chinese" id="wordChinese">(中断后) 继续；梗概，摘要；简历，履历</div>
+      <div class="word-pos" id="wordPos">v./n. /rɪˈzjuːm/</div>
+    </div>
+
+    <!-- 例句 -->
+    <div class="sentence-en" id="sentenceEn">After the break, we will resume the meeting.</div>
+    <div class="sentence-cn" id="sentenceCn">休息后，我们将继续开会。</div>
+
+    <!-- 功能按钮 -->
+    <div class="func-btn-row">
+      <button class="func-btn btn-light" id="playBtn">🔊 播放</button>
+      <button class="func-btn btn-light" id="dictationBtn">✍️ 听写例句</button>
+      <button class="func-btn btn-purple" id="meaningBtn">释义</button>
+      <button class="func-btn btn-purple" id="exampleBtn">例句</button>
+      <button class="func-btn btn-purple" id="translateBtn">翻译</button>
+    </div>
+
+    <!-- 输入框 -->
+    <div class="input-container">
+      <textarea id="inputText" placeholder="在此输入听写内容..." rows="1"></textarea>
+    </div>
+
+    <div class="divider-line"></div>
+
+    <!-- 底部按钮 -->
+    <div class="bottom-btn-row">
+      <button class="bottom-btn btn-primary" id="checkBtn">检查</button>
+      <button class="bottom-btn" id="rewriteBtn">重写</button>
+      <button class="bottom-btn" id="submitBtn">提交</button>
+      <button class="bottom-btn" id="prevBtn">上一题</button>
+      <button class="bottom-btn" id="nextBtn">下一题</button>
+    </div>
+
+    <!-- 反馈消息 -->
+    <div class="feedback-message" id="feedback"></div>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- 示例数据 ----------
+      const demoData = [
+        {
+          chinese: "(中断后) 继续；梗概，摘要；简历，履历",
+          pos: "v./n. /rɪˈzjuːm/",
+          en: "After the break, we will resume the meeting.",
+          cn: "休息后，我们将继续开会。"
+        },
+        {
+          chinese: "显著的；值得注意的",
+          pos: "adj. /rɪˈmɑːrkəbl/",
+          en: "The improvement in her grades was remarkable.",
+          cn: "她成绩的进步非常显著。"
+        },
+        {
+          chinese: "连续的；持续的",
+          pos: "adj. /kənˈtɪnjuəs/",
+          en: "The continuous rain caused flooding.",
+          cn: "持续的降雨引发了洪水。"
+        },
+        {
+          chinese: "浓缩；集中",
+          pos: "v. /ˈkɒnsntreɪt/",
+          en: "You should concentrate on your studies.",
+          cn: "你应该集中精力学习。"
+        },
+        {
+          chinese: "评估；评价",
+          pos: "v. /ɪˈvæljueɪt/",
+          en: "We need to evaluate the results carefully.",
+          cn: "我们需要仔细评估结果。"
+        }
+      ];
+
+      let currentIndex = 0;
+
+      // ---------- DOM 元素 ----------
+      const ta = document.getElementById('inputText');
+      const feedback = document.getElementById('feedback');
+      const checkBtn = document.getElementById('checkBtn');
+      const rewriteBtn = document.getElementById('rewriteBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const playBtn = document.getElementById('playBtn');
+      const dictationBtn = document.getElementById('dictationBtn');
+      const meaningBtn = document.getElementById('meaningBtn');
+      const exampleBtn = document.getElementById('exampleBtn');
+      const translateBtn = document.getElementById('translateBtn');
+
+      // 显示元素
+      const wordChinese = document.getElementById('wordChinese');
+      const wordPos = document.getElementById('wordPos');
+      const sentenceEn = document.getElementById('sentenceEn');
+      const sentenceCn = document.getElementById('sentenceCn');
+      const pageIndicator = document.getElementById('pageIndicator');
+
+      // ---------- 输入框自适应高度 ----------
+      function autoResize() {
+        ta.style.height = 'auto';
+        ta.style.height = Math.min(ta.scrollHeight, 150) + 'px';
+        ta.style.bottom = '0px';
+      }
+
+      ta.addEventListener('input', function() {
+        autoResize();
+        // 输入时清除反馈
+        feedback.textContent = '';
+      });
+
+      // ---------- 渲染当前题目 ----------
+      function renderCurrent() {
+        const data = demoData[currentIndex];
+        wordChinese.textContent = data.chinese;
+        wordPos.textContent = data.pos;
+        sentenceEn.textContent = data.en;
+        sentenceCn.textContent = data.cn;
+
+        // 更新页码
+        pageIndicator.textContent = `${currentIndex + 1}/${demoData.length}`;
+
+        // 清空输入和反馈
+        ta.value = '';
+        feedback.textContent = '';
+        autoResize();
+
+        // 更新高亮状态（无）
+      }
+
+      // ---------- 检查答案 ----------
+      function handleCheck() {
+        const userInput = ta.value.trim();
+        if (!userInput) {
+          feedback.textContent = '✏️ 请先输入内容哦~';
+          feedback.style.color = '#b85c00';
+          return;
+        }
+
+        const correct = sentenceEn.textContent;
+        // 规范化：去除多余空格，统一小写比较（忽略大小写）
+        const normalizedUser = userInput.replace(/\s+/g, ' ').trim().toLowerCase();
+        const normalizedCorrect = correct.replace(/\s+/g, ' ').trim().toLowerCase();
+
+        if (normalizedUser === normalizedCorrect) {
+          feedback.textContent = '✅ 完全正确！太棒了！';
+          feedback.style.color = '#1e7e34';
+          // 短暂高亮输入框
+          ta.classList.add('correct-flash');
+          setTimeout(() => ta.classList.remove('correct-flash'), 700);
+        } else {
+          feedback.textContent = '❌ 与原文不一致，再仔细听听看~';
+          feedback.style.color = '#b33';
+        }
+      }
+
+      // ---------- 重写 ----------
+      function handleRewrite() {
+        ta.value = '';
+        autoResize();
+        feedback.textContent = '输入已清空，重新听写吧 ✍️';
+        feedback.style.color = '#2c3e50';
+        ta.focus();
+      }
+
+      // ---------- 提交 ----------
+      function handleSubmit() {
+        const userInput = ta.value.trim();
+        if (!userInput) {
+          feedback.textContent = '⚠️ 还没有输入内容，无法提交。';
+          feedback.style.color = '#b85c00';
+          return;
+        }
+        // 模拟提交，可扩展为保存到本地或发送后端
+        feedback.textContent = `📤 已提交: “${userInput}” (模拟保存)`;
+        feedback.style.color = '#5b68f5';
+      }
+
+      // ---------- 上一题 ----------
+      function handlePrev() {
+        if (currentIndex > 0) {
+          currentIndex--;
+          renderCurrent();
+        } else {
+          feedback.textContent = '已经是第一题啦~';
+          feedback.style.color = '#b85c00';
+        }
+      }
+
+      // ---------- 下一题 ----------
+      function handleNext() {
+        if (currentIndex < demoData.length - 1) {
+          currentIndex++;
+          renderCurrent();
+        } else {
+          feedback.textContent = '已经是最后一题啦~';
+          feedback.style.color = '#b85c00';
+        }
+      }
+
+      // ---------- 播放语音（使用 Web Speech API） ----------
+      function handlePlay() {
+        const text = sentenceEn.textContent;
+        if ('speechSynthesis' in window) {
+          // 取消任何正在进行的语音
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.9; // 默认稍慢，可调整
+          window.speechSynthesis.speak(utterance);
+          feedback.textContent = '🔊 正在播放例句...';
+          feedback.style.color = '#2277dd';
+        } else {
+          feedback.textContent = '⚠️ 您的浏览器不支持语音播放';
+          feedback.style.color = '#b85c00';
+        }
+      }
+
+      // ---------- 听写例句（聚焦输入框） ----------
+      function handleDictation() {
+        ta.focus();
+        feedback.textContent = '✍️ 请听写上面的例句';
+        feedback.style.color = '#2277dd';
+      }
+
+      // ---------- 释义 ----------
+      function handleMeaning() {
+        const chinese = wordChinese.textContent;
+        feedback.textContent = `📖 释义: ${chinese}`;
+        feedback.style.color = '#2c3e50';
+      }
+
+      // ---------- 例句 ----------
+      function handleExample() {
+        const en = sentenceEn.textContent;
+        feedback.textContent = `📘 例句: ${en}`;
+        feedback.style.color = '#2c3e50';
+      }
+
+      // ---------- 翻译 ----------
+      function handleTranslate() {
+        const cn = sentenceCn.textContent;
+        feedback.textContent = `🌐 翻译: ${cn}`;
+        feedback.style.color = '#2c3e50';
+      }
+
+      // ---------- 速度按钮（改变播放速率） ----------
+      document.getElementById('speed075').addEventListener('click', function() {
+        feedback.textContent = '语速已设为 0.75× (下次播放生效)';
+        feedback.style.color = '#2277dd';
+        // 实际语音播放时可通过修改 utterance.rate 实现，此处为演示
+      });
+      document.getElementById('speed1').addEventListener('click', function() {
+        feedback.textContent = '语速已设为 1× (正常速度)';
+        feedback.style.color = '#2277dd';
+      });
+      document.getElementById('speed15').addEventListener('click', function() {
+        feedback.textContent = '语速已设为 1.5× (下次播放生效)';
+        feedback.style.color = '#2277dd';
+      });
+
+      // ---------- 返回列表 / 生词本（占位） ----------
+      document.getElementById('backBtn').addEventListener('click', function() {
+        feedback.textContent = '← 返回列表 (演示)';
+        feedback.style.color = '#5b68f5';
+      });
+      document.getElementById('vocabBtn').addEventListener('click', function() {
+        feedback.textContent = '📖 打开生词本 (演示)';
+        feedback.style.color = '#5b68f5';
+      });
+
+      // ---------- 绑定事件 ----------
+      checkBtn.addEventListener('click', handleCheck);
+      rewriteBtn.addEventListener('click', handleRewrite);
+      submitBtn.addEventListener('click', handleSubmit);
+      prevBtn.addEventListener('click', handlePrev);
+      nextBtn.addEventListener('click', handleNext);
+      playBtn.addEventListener('click', handlePlay);
+      dictationBtn.addEventListener('click', handleDictation);
+      meaningBtn.addEventListener('click', handleMeaning);
+      exampleBtn.addEventListener('click', handleExample);
+      translateBtn.addEventListener('click', handleTranslate);
+
+      // ---------- 初始化 ----------
+      renderCurrent();
+    })();
+  </script>
+</body>
+</html>
