@@ -15,12 +15,10 @@
     .nav-btn { padding: 8px 16px; border: 1px solid #dce2f0; border-radius: 999px; background: #fff; font-size: 15px; cursor: pointer; transition: 0.2s; color: #2c3e50; font-weight: 500; }
     .nav-btn:hover { background: #f0f4ff; border-color: #a0b8e0; }
     .speed-group { margin-left: auto; display: flex; gap: 15px; font-size: 16px; color: #666; align-items: center; }
-    .speed-group span { cursor: pointer; }
     
     /* 单词信息 */
     .word-info { text-align: center; margin-bottom: 16px; }
     .word-chinese { font-size: 30px; color: #222; margin-bottom: 8px; font-weight: 600; }
-    .word-pos { font-size: 20px; color: #666; }
     
     /* 例句 */
     .sentence-en { text-align: center; font-size: 32px; font-weight: 600; color: #222; margin-bottom: 18px; line-height: 1.4; word-break: break-word; }
@@ -55,7 +53,7 @@
     .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
     .form-group label { font-size: 15px; font-weight: 600; color: #555; }
     .form-group input, .form-group textarea { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; font-family: inherit; }
-    .form-group textarea { resize: vertical; height: 80px; }
+    .form-group textarea { resize: vertical; height: 120px; }
     .save-btn { background: #10b981; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 18px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px; }
     .save-btn:hover { background: #059669; }
     .word-list { margin-top: 20px; max-height: 400px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; }
@@ -93,7 +91,6 @@
 
     <div class="word-info">
       <div class="word-chinese" id="wordChinese">暂无单词</div>
-      <div class="word-pos" id="wordPos">请先前往生词本添加</div>
     </div>
 
     <div class="sentence-en" id="sentenceEn">Waiting for words...</div>
@@ -126,22 +123,19 @@
       <button class="nav-btn" id="goPracticeBtn">← 返回听写</button>
     </div>
 
-    <!-- 添加表单 -->
+    <!-- 批量粘贴功能 -->
     <div style="background: #f8fafc; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
-      <h3 style="margin-bottom: 15px; font-size: 18px;">添加新单词</h3>
+      <h3 style="margin-bottom: 10px; font-size: 18px;">批量导入新词 (一键粘贴)</h3>
+      <p style="font-size: 13px; color: #666; margin-bottom: 12px; line-height: 1.5;">
+        支持从 Excel 直接复制两列粘贴（英文在前，中文在后，中间用 Tab 键分隔）；<br>
+        或者直接粘贴多行文本（每行一句英文，换行中文）。系统会自动配对！
+      </p>
+      
       <div class="form-group">
-        <label>英文例句 (必填)</label>
-        <input type="text" id="addEn" placeholder="例如: After the break, we will resume the meeting.">
+        <textarea id="bulkInput" placeholder="在这里粘贴，例如：&#10;After the break, we will resume the meeting.&#10;休息后，我们将继续开会。&#10;The improvement was remarkable.&#10;进步非常显著。"></textarea>
       </div>
-      <div class="form-group">
-        <label>中文翻译 (必填)</label>
-        <input type="text" id="addCn" placeholder="例如: 休息后，我们将继续开会。">
-      </div>
-      <div class="form-group">
-        <label>单词/释义 (选填)</label>
-        <input type="text" id="addInfo" placeholder="例如: v./n. /rɪˈzjuːm/ (中断后) 继续">
-      </div>
-      <button class="save-btn" id="saveWordBtn">保存到词库</button>
+      
+      <button class="save-btn" id="bulkSaveBtn">智能识别并保存</button>
       <div id="manageFeedback" style="text-align: center; margin-top: 10px; color: #10b981; font-weight: bold;"></div>
     </div>
 
@@ -154,24 +148,9 @@
 
   <script>
     // ================= 数据存储逻辑 =================
-    // 默认初始数据
-    const defaultWords = [
-      {
-        en: "After the break, we will resume the meeting.",
-        cn: "休息后，我们将继续开会。",
-        info: "v./n. /rɪˈzjuːm/ (中断后) 继续"
-      },
-      {
-        en: "The improvement in her grades was remarkable.",
-        cn: "她成绩的进步非常显著。",
-        info: "adj. /rɪˈmɑːrkəbl/ 显著的"
-      }
-    ];
-
-    // 从本地存储获取数据，如果没有则用默认数据
     let wordData = JSON.parse(localStorage.getItem('myDictationWords'));
-    if (!wordData || wordData.length === 0) {
-      wordData = defaultWords;
+    if (!wordData) {
+      wordData = []; // 初始为空
       localStorage.setItem('myDictationWords', JSON.stringify(wordData));
     }
 
@@ -190,7 +169,7 @@
     document.getElementById('goPracticeBtn').onclick = () => {
       managePage.classList.remove('active');
       practicePage.classList.add('active');
-      currentIndex = 0; // 返回时重置到第一题
+      currentIndex = 0;
       renderCurrentWord();
     };
 
@@ -206,17 +185,15 @@
 
     function renderCurrentWord() {
       if (wordData.length === 0) {
-        document.getElementById('wordChinese').textContent = "暂无单词";
-        document.getElementById('wordPos').textContent = "请先前往生词本添加";
-        document.getElementById('sentenceEn').textContent = "Waiting for words...";
-        document.getElementById('sentenceCn').textContent = "等待添加词汇...";
+        document.getElementById('wordChinese').textContent = "词库为空";
+        document.getElementById('sentenceEn').textContent = "请点击左上角前往生词本导入";
+        document.getElementById('sentenceCn').textContent = "";
         document.getElementById('pageIndicator').textContent = `0/0`;
         return;
       }
 
       const data = wordData[currentIndex];
       document.getElementById('wordChinese').textContent = data.info || "（未填写释义）";
-      document.getElementById('wordPos').textContent = ""; // 把词性合并到info里了
       document.getElementById('sentenceEn').textContent = data.en;
       document.getElementById('sentenceCn').textContent = data.cn;
       document.getElementById('pageIndicator').textContent = `${currentIndex + 1}/${wordData.length}`;
@@ -275,7 +252,7 @@
       else { feedback.textContent = '已经是最后一题啦~'; feedback.style.color = '#b85c00'; }
     };
 
-    // 播放发音 (播放英文例句)
+    // 播放发音
     document.getElementById('playBtn').onclick = () => {
       if (wordData.length === 0) return;
       const text = wordData[currentIndex].en;
@@ -283,14 +260,14 @@
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'en-US';
-        utterance.rate = 0.9; // 0.9 稍慢，适合听写
+        utterance.rate = 0.9;
         window.speechSynthesis.speak(utterance);
         feedback.textContent = '🔊 正在播放例句...';
         feedback.style.color = '#2277dd';
       }
     };
 
-    // 准备听写 (聚焦输入框)
+    // 准备听写
     document.getElementById('dictationBtn').onclick = () => {
       ta.focus();
       feedback.textContent = '✍️ 请听写上面的例句';
@@ -310,33 +287,74 @@
     const wordListContainer = document.getElementById('wordListContainer');
     const wordCountSpan = document.getElementById('wordCount');
 
-    // 保存新单词
-    document.getElementById('saveWordBtn').onclick = () => {
-      const en = document.getElementById('addEn').value.trim();
-      const cn = document.getElementById('addCn').value.trim();
-      const info = document.getElementById('addInfo').value.trim();
-
-      if (!en || !cn) {
-        manageFeedback.textContent = '⚠️ 英文例句和中文翻译必须填写！';
+    // 【核心功能】智能批量保存
+    document.getElementById('bulkSaveBtn').onclick = () => {
+      const rawText = document.getElementById('bulkInput').value.trim();
+      if (!rawText) {
+        manageFeedback.textContent = '⚠️ 请先在框里粘贴内容！';
         manageFeedback.style.color = '#dc2626';
         return;
       }
 
-      // 添加到数组
-      wordData.push({ en, cn, info });
-      // 保存到本地存储
-      localStorage.setItem('myDictationWords', JSON.stringify(wordData));
+      // 按行分割
+      let lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
+      let addedCount = 0;
+      let newWords = [];
 
-      // 清空输入框
-      document.getElementById('addEn').value = '';
-      document.getElementById('addCn').value = '';
-      document.getElementById('addInfo').value = '';
+      // 判断逻辑：如果一行里包含 Tab 键（\t），说明是从 Excel 直接复制的
+      if (lines.length > 0 && lines[0].includes('\t')) {
+        lines.forEach(line => {
+          const parts = line.split('\t');
+          if (parts.length >= 2) {
+            newWords.push({
+              en: parts[0].trim(),
+              cn: parts[1].trim(),
+              info: parts[2] ? parts[2].trim() : ''
+            });
+            addedCount++;
+          }
+        });
+      } else {
+        // 如果不是 Excel，就默认是按行交替：英文一行、中文一行
+        for (let i = 0; i < lines.length; i += 2) {
+          if (lines[i + 1]) {
+            // 简单的判断是不是英文
+            const isEn = /^[A-Za-z0-9\s.,?!'"-]+$/.test(lines[i]);
+            if (isEn) {
+              newWords.push({
+                en: lines[i],
+                cn: lines[i + 1],
+                info: ''
+              });
+            } else {
+              newWords.push({
+                en: lines[i + 1],
+                cn: lines[i],
+                info: ''
+              });
+            }
+            addedCount++;
+          } else {
+            // 落单的单行，直接把原句放进去
+            newWords.push({ en: lines[i], cn: '（未填写翻译）', info: '' });
+            addedCount++;
+          }
+        }
+      }
 
-      manageFeedback.textContent = '✅ 保存成功！';
-      manageFeedback.style.color = '#10b981';
-      setTimeout(() => manageFeedback.textContent = '', 3000);
-
-      renderWordList();
+      if (addedCount > 0) {
+        wordData = wordData.concat(newWords);
+        localStorage.setItem('myDictationWords', JSON.stringify(wordData));
+        
+        document.getElementById('bulkInput').value = '';
+        manageFeedback.textContent = `✅ 成功导入了 ${addedCount} 个句子！`;
+        manageFeedback.style.color = '#10b981';
+        setTimeout(() => manageFeedback.textContent = '', 3000);
+        renderWordList();
+      } else {
+        manageFeedback.textContent = '⚠️ 格式无法识别，请检查内容。';
+        manageFeedback.style.color = '#dc2626';
+      }
     };
 
     // 渲染单词列表
@@ -345,17 +363,14 @@
       wordListContainer.innerHTML = '';
 
       if (wordData.length === 0) {
-        wordListContainer.innerHTML = '<div style="padding: 20px; text-align: center; color: #999;">词库为空，请添加单词</div>';
+        wordListContainer.innerHTML = '<div style="padding: 20px; text-align: center; color: #999;">词库为空，请在上方粘贴导入</div>';
         return;
       }
 
-      // 倒序显示，最新的在最上面
       const reversedData = [...wordData].reverse();
       
       reversedData.forEach((item, index) => {
-        // 找到在原数组中的真实索引
         const realIndex = wordData.length - 1 - index; 
-
         const div = document.createElement('div');
         div.className = 'word-item';
         div.innerHTML = `
@@ -369,14 +384,12 @@
       });
     }
 
-    // 删除单词 (需要暴露到全局作用域)
+    // 删除单词
     window.deleteWord = function(index) {
-      if (confirm('确定要删除这个单词吗？')) {
+      if (confirm('确定要删除这个句子吗？')) {
         wordData.splice(index, 1);
         localStorage.setItem('myDictationWords', JSON.stringify(wordData));
         renderWordList();
-        
-        // 如果删光了或者当前索引越界，重置
         if (currentIndex >= wordData.length) {
           currentIndex = Math.max(0, wordData.length - 1);
         }
