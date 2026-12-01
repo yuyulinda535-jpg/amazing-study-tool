@@ -2,193 +2,829 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>听写卡片</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>错词听写本</title>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: system-ui, sans-serif;
-}
-body {
-  background: #f7f8fc;
-  padding: 12px;
-}
-.card-wrap {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  background: #fff;
-  border-radius: 24px;
-  padding: 30px 24px;
-  position: relative;
-}
-.top-nav {
-  display: flex;
-  gap:12px;
-  align-items: center;
-  margin-bottom: 22px;
-}
-.nav-btn {
-  padding:6px 14px;
-  border:1px solid #dce2f0;
-  border-radius:999px;
-  background:#fff;
-  font-size:15px;
-}
-.speed-group {
-  margin-left:auto;
-  display:flex;
-  gap:18px;
-  font-size:18px;
-  color:#666;
-}
-.word-info {
-  text-align:center;
-  margin-bottom:16px;
-}
-.word-chinese {
-  font-size:32px;
-  color:#222;
-  margin-bottom:8px;
-}
-.word-pos {
-  font-size:24px;
-  color:#666;
-}
-.sentence-en {
-  text-align:center;
-  font-size:36px;
-  font-weight:600;
-  color:#222;
-  margin-bottom:18px;
-}
-.sentence-cn {
-  text-align:center;
-  font-size:26px;
-  color:#777;
-  margin-bottom:28px;
-}
-.func-btn-row {
-  display:flex;
-  gap:14px;
-  justify-content:center;
-  flex-wrap:wrap;
-  margin-bottom:32px;
-}
-.func-btn {
-  padding:14px 28px;
-  border-radius:999px;
-  border:none;
-  font-size:20px;
-  cursor:pointer;
-}
-.btn-light {
-  background:#e8f2ff;
-  color:#2277dd;
-}
-.btn-purple {
-  background:#6b58f5;
-  color:white;
-}
-.input-container {
-  width:100%;
-  position:relative;
-  height: 70px;
-  margin-bottom:12px;
-}
-#inputText {
-  position:absolute;
-  bottom:0;
-  left:0;
-  width:100%;
-  min-height: 44px;
-  border:none;
-  outline:none;
-  background:transparent;
-  font-size:34px;
-  line-height:1.4;
-  text-align:center;
-  resize:none;
-  overflow:hidden;
-}
-.divider-line {
-  width:100%;
-  border-top: 2px solid #8ab4f8;
-  margin-bottom: 16px;
-}
-.bottom-btn-row {
-  display:flex;
-  gap:14px;
-  justify-content:center;
-  flex-wrap:wrap;
-}
-.bottom-btn {
-  padding:14px 32px;
-  border-radius:999px;
-  border:1px solid #ddd;
-  font-size:20px;
-  cursor:pointer;
-}
-.btn-primary {
-  background:#5b68f5;
-  color:#fff;
-  border-color:#5b68f5;
-}
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    background: #f4f6fb; color: #24303f; height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .hidden { display: none !important; }
+
+  /* ===== 顶部 ===== */
+  .top { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 26px 10px; }
+  .title { font-size: 21px; font-weight: 800; color: #2a3a52; letter-spacing: .5px; }
+  .title small { color: #8897ac; font-weight: 500; font-size: 14px; margin-left: 8px; }
+
+  /* ===== 列表视图 ===== */
+  .listwrap { flex: 1 1 auto; overflow-y: auto; padding: 6px 26px 30px; }
+  .section-date { font-size: 14px; font-weight: 700; color: #7d8ca2; margin: 18px 4px 10px; letter-spacing: .5px; }
+  .deck {
+    background: #fff; border-radius: 20px; box-shadow: 0 8px 24px rgba(65,95,150,.1);
+    padding: 18px 22px; margin-bottom: 14px; display: flex; align-items: center; gap: 14px;
+  }
+  .deck .info { flex: 1 1 auto; min-width: 0; }
+  .deck .dname { font-size: 18px; font-weight: 700; color: #26364d; }
+  .deck .dmeta { font-size: 14px; color: #8b9aae; margin-top: 4px; }
+  .deck .chip { font-size: 13px; font-weight: 700; color: #5b8dff; background: #eef3ff; border-radius: 99px; padding: 3px 11px; }
+  .dbtn { border: none; cursor: pointer; font-family: inherit; font-weight: 600; border-radius: 12px; font-size: 14px; padding: 8px 14px; min-width: 92px; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+  .startbtn { background: linear-gradient(135deg,#5b8dff,#8b6dff); color: #fff; }
+  .delbtn { background: #f7f9fc; color: #c33d3d; }
+  .addbtn { background: #eef3ff; color: #3b62c9; }
+  .empty { text-align: center; color: #93a1b5; margin-top: 60px; font-size: 16px; }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .vsel { font-family: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #dfe6f2; background: #fbfcff; color: #1f2c3f; max-width: 190px; outline: none; }
+  .chip-play { background: #eef3ff; color: #3b62c9; border: none; font-size: 15px; width: 38px; height: 38px; border-radius: 12px; cursor: pointer; flex: 0 0 auto; }
+
+  /* ===== 侧栏生词本 ===== */
+  .drawer-mask { position: fixed; inset: 0; background: rgba(30,40,60,.35); z-index: 30; }
+  .drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(380px, 86vw); background: #f7f9fc; z-index: 31;
+    box-shadow: -12px 0 30px rgba(40,60,100,.2); display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform .25s ease; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; background: #fff; border-bottom: 1px solid #eef1f7; }
+  .drawer-head span { font-size: 18px; font-weight: 800; color: #26364d; }
+  .drawer-close { background: #f7f9fc; border: 1.5px solid #dfe6f2; color: #5d6d85; width: 36px; height: 36px; border-radius: 12px; font-size: 16px; cursor: pointer; }
+  .drawer-body { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px 24px; }
+  .drawer-body .row { background: #fff; border-radius: 14px; margin-bottom: 8px; border-bottom: none; box-shadow: 0 2px 10px rgba(65,95,150,.07); }
+
+  /* ===== 录入面板 ===== */
+  .panel { background: #fff; border-radius: 24px; box-shadow: 0 12px 34px rgba(65,95,150,.14); padding: 22px 24px; width: min(760px, 100%); margin: 0 auto; }
+  .panel h3 { margin: 0 0 14px; font-size: 19px; color: #26364d; }
+  .row2 { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .row2 label { flex: 1 1 160px; font-size: 14px; color: #5d6d85; display: flex; flex-direction: column; gap: 6px; }
+  input[type=date], input[type=text] {
+    font-family: inherit; font-size: 16px; padding: 11px 13px; border-radius: 12px;
+    border: 1.5px solid #dfe6f2; background: #fbfcff; outline: none; color: #1f2c3f;
+  }
+  textarea {
+    width: 100%; min-height: 170px; resize: vertical; font-family: inherit; font-size: 17px; line-height: 1.7;
+    padding: 13px 15px; border-radius: 14px; border: 1.5px solid #dfe6f2; background: #fbfcff; outline: none; color: #1f2c3f;
+  }
+  textarea:focus, input:focus { border-color: #8fb4ff; background: #fff; }
+  .hint { font-size: 13px; color: #93a1b5; margin: 8px 2px 0; line-height: 1.6; }
+  .panel-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .btn { border: none; cursor: pointer; font-family: inherit; font-weight: 600; border-radius: 14px; transition: transform .12s ease; user-select: none; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { background: linear-gradient(135deg,#5b8dff,#8b6dff); color: #fff; font-size: 16px; padding: 12px 24px; box-shadow: 0 8px 18px rgba(91,141,255,.28); }
+  .btn.ghost { background: #f7f9fc; color: #6d7d93; font-size: 16px; padding: 12px 22px; border: 1.5px solid #dfe6f2; }
+  .btn.small { font-size: 13px; padding: 7px 14px; height: 34px; min-width: 84px; display: inline-flex; align-items: center; justify-content: center; }
+
+  /* ===== 听写视图 ===== */
+  .barwrap { flex: 0 0 auto; height: 6px; margin: 0 26px; background: #e2e8f3; border-radius: 99px; overflow: hidden; }
+  .bar { height: 100%; width: 0%; background: linear-gradient(90deg,#6ba0ff,#9b7bff); border-radius: 99px; transition: width .35s ease; }
+  .study-top { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 5px 26px; }
+  .back { background: #fff; color: #5d6d85; font-size: 15px; padding: 6px 15px; border: 1.5px solid #dfe6f2; }
+  .counter { font-size: 16px; font-weight: 600; color: #5d6d85; }
+  .main { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 10px 26px; min-height: 0; overflow-y: auto; }
+
+  .card {
+    width: min(720px, 100%); background: #fff; border-radius: 26px; box-shadow: 0 12px 34px rgba(65,95,150,.13);
+    padding: 18px 32px 14px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+    min-height: 480px; max-height: 100%; box-sizing: border-box;
+  }
+  .zh { font-family: "Kaiti SC", "STKaiti", KaiTi, "楷体", serif; font-size: clamp(20px, 2.6vw, 28px); font-weight: 700; color: #26364d; text-align: center; line-height: 1.3; min-height: 38px; display: flex; align-items: center; justify-content: center; }
+  .zh + .posline { margin-top: -10px; }
+  .posline { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 24px; }
+  .posbadge { font-size: 14px; font-weight: 700; color: #6b56c4; background: #f2eeff; border-radius: 8px; padding: 3px 10px; letter-spacing: .3px; }
+  .ipabadge { font-size: 16px; color: #7a8aa0; letter-spacing: .5px; }
+  .exline { font-size: 16px; color: #6d7d93; text-align: center; line-height: 1.6; max-width: 92%; height: 100px; min-height: 100px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 10px; }
+  .exline b { color: #1f2c3f; font-weight: 600; font-size: clamp(18px, 2.4vw, 24px); line-height: 1.5; letter-spacing: .3px; display: block; min-height: 30px; }
+  .exline .exzh { display: block; min-height: 26px; margin-top: 38px; font-size: 19px; font-family: "Kaiti SC", "STKaiti", KaiTi, "楷体", serif; }
+  .playrow { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: 28px; }
+  .playrow + .playrow { margin-top: 10px; }
+  .play { background: #eef3ff; color: #3b62c9; font-size: 13px; padding: 0 14px; height: 34px; min-width: 84px; border: 1.5px solid #d3e0ff; }
+  .play.slow { background: #f6f4ff; color: #6b56c4; border-color: #e2dbff; font-size: 13px; padding: 0 14px; height: 34px; min-width: 84px; }
+  .play.slow.on { background: #6b56c4; color: #fff; border-color: #6b56c4; }
+  .speed { display: flex; gap: 6px; background: #f2f5fb; border-radius: 12px; padding: 4px; }
+  .speed button { border: none; background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: #6d7d93; padding: 8px 12px; border-radius: 9px; cursor: pointer; }
+  .speed button.on { background: #fff; color: #3b62c9; box-shadow: 0 2px 6px rgba(65,95,150,.15); }
+  .answer-wrap { position: relative; width: 100%; height: 70px; margin-top: 74px; flex-shrink: 0; }
+  textarea.answer {
+    position: absolute; bottom: 0; left: 0; width: 100%; font-family: inherit; font-size: clamp(18px, 2.4vw, 24px); font-weight: 600; letter-spacing: 1px;
+    text-align: center; padding: 0 18px 2px; background: transparent; color: #1f2c3f; outline: none;
+    border: none; border-bottom: 2px solid #8fb4ff; border-radius: 0; z-index: 2;
+    resize: none; overflow: hidden; white-space: pre-wrap; word-break: break-word; line-height: 1.35; min-height: 34px; height: auto;
+  }
+  textarea.answer:focus { border-bottom-color: #8fb4ff; background: transparent; box-shadow: none; }
+  textarea.answer.ok { border-bottom-color: #6fce9b; color: #1f2c3f; }
+  textarea.answer.bad { border-bottom-color: #dfe6f2; color: #1f2c3f; }
+  .feedback { min-height: 0; font-size: 18px; font-weight: 600; text-align: center; }
+  .feedback.ok { color: #1d8a55; }
+  .feedback.bad { color: #5d6d85; }
+  .feedback .ans { font-weight: 700; letter-spacing: .5px; }
+  .feedback .ok-word { color: #1d8a55; font-weight: 700; }
+  .feedback .bad-word { color: #cc4545; font-weight: 700; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .act { font-size: 13px; line-height: 1; padding: 0 14px; height: 32px; min-width: 88px; display: inline-flex; align-items: center; justify-content: center; background: #fff; color: #45566e; border: 1.5px solid #dfe6f2; }
+  .act.primary { font-size: 13px; background: linear-gradient(135deg,#5b8dff,#8b6dff); color: #fff; border: none; box-shadow: 0 8px 18px rgba(91,141,255,.28); }
+  .act.ghost { background: #f7f9fc; color: #6d7d93; }
+  .act:disabled { opacity: .4; }
+
+  .result { width: min(760px,100%); text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+  .score { font-size: 42px; font-weight: 800; color: #3b62c9; }
+  .score small { font-size: 18px; color: #8494ab; font-weight: 600; margin-left: 6px; }
+  .list { width: 100%; max-height: 40vh; overflow: auto; background: #fff; border-radius: 18px; padding: 6px 8px; box-shadow: 0 8px 24px rgba(65,95,150,.1); }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; border-bottom: 1px solid #f0f3f9; font-size: 18px; gap: 10px; }
+  .row:last-child { border-bottom: none; }
+  .row .en { font-weight: 700; letter-spacing: .5px; color: #23334a; }
+  .row .zhs { font-size: 14px; color: #8b9aae; margin-left: 10px; }
+  .tag { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 9px; white-space: nowrap; }
+  .tag.ok { background: #eafaf2; color: #1d8a55; }
+  .tag.bad { background: #fff0f0; color: #c33d3d; }
+
+  @media (max-width: 640px) {
+    .top, .study-top { padding: 10px 16px 8px; }
+    .listwrap { padding: 6px 16px 24px; }
+    .card { padding: 18px 18px 16px; border-radius: 20px; }
+    .panel { padding: 18px 16px; }
+    .deck { padding: 15px 16px; }
+  }
 </style>
 </head>
 <body>
-<div class="card-wrap">
-  <div class="top-nav">
-    <button class="nav-btn">← 返回列表</button>
-    <button class="nav-btn">📖 生词本</button>
-    <div class="speed-group">
-      <span>0.75×</span>
-      <span>1×</span>
-      <span>1.5×</span>
-      <span>16/17</span>
+
+<!-- ===== 视图：牌组列表 ===== -->
+<div class="top" id="homeTop">
+  <div class="title">错词听写本</div>
+  <div class="toolbar">
+    <button class="btn ghost small" id="toggleZh">释义</button>
+    <button class="btn ghost small" id="openOverview">📖 生词本</button>
+    <button class="btn ghost small" id="resetBtn" title="清空本地词库并恢复默认">↺ 重置</button>
+    <button class="btn primary small" id="openAdd">＋ 新建一批</button>
+  </div>
+</div>
+<div class="listwrap" id="listView"></div>
+
+<!-- ===== 视图：新建录入 ===== -->
+<div class="main hidden" id="addView" style="padding:24px 26px;">
+  <div class="panel">
+    <h3 id="addTitle">录入新错词</h3>
+    <div class="row2">
+      <label>日期
+        <input type="date" id="inpDate">
+      </label>
+      <label>标题（可选）
+        <input type="text" id="inpName" placeholder="如：听力 Test 19 错词">
+      </label>
     </div>
-  </div>
-
-  <div class="word-info">
-    <div class="word-chinese">(中断后) 继续；梗概，摘要；简历，履历</div>
-    <div class="word-pos">v./n. /rɪˈzjuːm/</div>
-  </div>
-
-  <div class="sentence-en">After the break, we will resume the meeting.</div>
-  <div class="sentence-cn">休息后，我们将继续开会。</div>
-
-  <div class="func-btn-row">
-    <button class="func-btn btn-light">🔊 播放</button>
-    <button class="func-btn btn-light">✍️ 听写例句</button>
-    <button class="func-btn btn-purple">释义</button>
-    <button class="func-btn btn-purple">例句</button>
-    <button class="func-btn btn-purple">翻译</button>
-  </div>
-
-  <div class="input-container">
-    <textarea id="inputText" placeholder=""></textarea>
-  </div>
-
-  <div class="divider-line"></div>
-
-  <div class="bottom-btn-row">
-    <button class="bottom-btn btn-primary">检查</button>
-    <button class="bottom-btn">重写</button>
-    <button class="bottom-btn">提交</button>
-    <button class="bottom-btn">上一题</button>
-    <button class="bottom-btn">下一题</button>
+    <textarea id="inpText" placeholder="直接粘贴即可，三种格式都认：&#10;1) Excel 四列：词语  词性 释义  例句（Tab 分隔）&#10;2) 词语,释义&#10;3) interview /ˈɪntəvjuː/ n. 面试；访谈"></textarea>
+    <div class="hint">从 Excel 复制整列/整行直接粘贴，按 Tab 自动分列：第 1 列词语、第 2 列词性+释义、第 3 列例句。自动去重、去音标。</div>
+    <div class="panel-actions">
+      <button class="btn ghost" id="cancelAdd">返回</button>
+      <button class="btn primary" id="saveAdd">保存这批词</button>
+    </div>
   </div>
 </div>
 
+<!-- ===== 视图：听写 ===== -->
+<div class="study-top hidden" id="studyTop">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <button class="btn back" id="backHome">← 返回列表</button>
+    <button class="btn back" id="openDrawerStudy">📖 生词本</button>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <div class="speed" id="speedSeg">
+      <button data-rate="0.75">0.75×</button>
+      <button data-rate="1">1×</button>
+      <button data-rate="1.5">1.5×</button>
+    </div>
+    <div class="counter" id="counter">1 / 9</div>
+  </div>
+</div>
+<div class="barwrap hidden" id="studyBar"><div class="bar" id="bar"></div></div>
+<div class="main hidden" id="studyView">
+  <div class="card" id="cardView">
+    <div class="zh" id="zh"></div>
+    <div class="posline" id="posLine"></div>
+    <div class="exline" id="exLine"></div>
+    <div class="playrow">
+      <button class="btn play" id="playBtn">🔊 播放</button>
+      <button class="btn play slow" id="sentenceBtn">✍ 听写例句</button>
+      <button class="btn play slow" id="toggleZhStudy">释义</button>
+      <button class="btn play slow" id="toggleExStudy">例句</button>
+      <button class="btn play slow" id="toggleExZhStudy">翻译</button>
+    </div>
+    <div class="answer-wrap" id="answerWrap">
+      <textarea class="answer" id="answer" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions">
+      <button class="btn act primary" id="checkBtn">检查</button>
+      <button class="btn act ghost" id="rewriteBtn">重写</button>
+      <button class="btn act" id="finishBtn">提交</button>
+      <button class="btn act" id="prevBtn">上一题</button>
+      <button class="btn act" id="nextBtn">下一题</button>
+    </div>
+  </div>
+  <div class="result hidden" id="resultView">
+    <div class="score" id="score"></div>
+    <div class="list" id="resultList"></div>
+    <div class="actions">
+      <button class="btn act primary" id="againWrong">只练错词</button>
+      <button class="btn act" id="againAll">全部重来</button>
+      <button class="btn act ghost" id="backHome2">返回列表</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 侧栏：生词本 ===== -->
+<div class="drawer-mask hidden" id="drawerMask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><span>📖 生词本</span><button class="drawer-close" id="drawerClose">✕</button></div>
+  <div class="drawer-body" id="drawerList"></div>
+</aside>
+
 <script>
-const ta = document.getElementById('inputText');
-ta.addEventListener('input', function(){
-  this.style.height = 'auto';
-  this.style.height = this.scrollHeight + 'px';
-  this.style.bottom = '0px';
-})
+/* ===== 首次预置：今天（2026-11-30）这批 ===== */
+const PRESEED_DATE = '2026-11-30';
+const PRESEED = [
+  { en: "spiritual",        zh: "精神的；心灵的" },
+  { en: "complicated",      zh: "复杂的" },
+  { en: "entrance",         zh: "入口；进入" },
+  { en: "designs",          zh: "设计（复数／第三人称单数）" },
+  { en: "ceased abruptly",  zh: "突然停止" },
+  { en: "furnace",         zh: "熔炉；火炉" },
+  { en: "gymnasium",       zh: "体育馆；健身房" },
+  { en: "perspective",      zh: "视角；观点；透视" },
+  { en: "origin",          zh: "起源；由来" }
+];
+
+const LS_KEY = 'dict_decks_v1';
+const SET_KEY = 'dict_settings_v1';
+const MIG_KEY = 'dict_mig_20261130d';
+/* 2026-11-30 补充批次（Excel 六列：词语/词性释义/音标/例句/例句翻译） */
+const MIGRATE = [
+  { en: "transit", pos: "n.", zh: "运输；中转；运送", ipa: "/ˈtrænzɪt/",
+    ex: "The transit of goods takes three days.", exZh: "货物的运输需要三天。" },
+  { en: "cinema", pos: "n.", zh: "电影；电影院", ipa: "/ˈsɪnəmə/",
+    ex: "We went to the cinema last night.", exZh: "我们昨晚去看了电影。" },
+  { en: "enjoyable", pos: "adj.", zh: "令人愉快的", ipa: "/ɪnˈdʒɔɪəb(ə)l/",
+    ex: "The picnic was an enjoyable day with friends.", exZh: "野餐是和朋友一起度过的愉快一天。" },
+  { en: "reference", pos: "n.", zh: "参考；提及；介绍信；引用", ipa: "/ˈrefrəns/",
+    ex: "Please use this book for reference.", exZh: "请使用这本书作为参考。" },
+  { en: "theatre", pos: "n.", zh: "剧场；电影院", ipa: "/ˈθɪətə(r)/",
+    ex: "We watched a play at the theatre last night.", exZh: "我们昨晚在剧场看了一场戏。" },
+  { en: "knife", pos: "n.", zh: "刀", ipa: "/naɪf/",
+    ex: "He cut the bread with a knife.", exZh: "他用刀切面包。" },
+  { en: "resume", pos: "v./n.", zh: "（中断后）继续；梗概，摘要；简历，履历", ipa: "/rɪˈzjuːm/",
+    ex: "After the break, we will resume the meeting.", exZh: "休息后，我们将继续开会。" },
+  { en: "opera", pos: "n.", zh: "歌剧", ipa: "/ˈɒpərə/",
+    ex: "He loves to watch opera on weekends.", exZh: "他喜欢在周末看歌剧。" }
+];
+let decks = load();
+let settings = loadSettings();
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SET_KEY);
+    if (raw) return Object.assign({ showZh: true, voiceURI: '', studyZh: true, studyEx: true, studyExZh: true, studyRate: 1 }, JSON.parse(raw));
+  } catch (e) {}
+  return { showZh: true, voiceURI: '' };
+}
+function saveSettings() {
+  try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+
+function load() {
+  let result;
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const d = JSON.parse(raw); if (Array.isArray(d)) result = d; }
+  } catch (e) {}
+  if (!result) {
+    result = [{ id: 'd_' + Date.now(), date: PRESEED_DATE, name: '', items: PRESEED.slice() }];
+    persist(result);
+  }
+  // 每次打开都校正补充词的完整字段（跨所有批次，避免旧本地数据缺音标/例句）
+  MIGRATE.forEach(it => {
+    let same = null;
+    result.forEach(d => { const f = d.items.find(x => x.en.toLowerCase() === it.en.toLowerCase()); if (f) same = f; });
+    if (same) {
+      Object.assign(same, { pos: it.pos, zh: it.zh, ipa: it.ipa, ex: it.ex, exZh: it.exZh });
+    } else {
+      let deck = result.find(d => d.date === PRESEED_DATE);
+      if (!deck) { deck = { id: 'd_' + Date.now(), date: PRESEED_DATE, name: '', items: [] }; result.push(deck); }
+      deck.items.push({ ...it });
+    }
+  });
+  persist(result);
+  return result;
+}
+function persist(data) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+/* ===== 解析粘贴文本 ===== */
+const POS_RE = /^(?:n|vt|vi|v|adj|adv|prep|conj|pron|num|art|int|aux|abbr)\.(?:\s*[\/&,，]\s*(?:n|vt|vi|v|adj|adv)\.)*/i;
+const POS_ANY = /\b(n|vt|vi|v|adj|adv|prep|conj|pron|num|art|int|aux|abbr)\.\s*/gi;
+
+function cleanEn(s) {
+  return s.replace(/\/[^\/]*\//g, '').replace(/\[[^\]]*\]/g, '').replace(/（[^）]*）/g, '').trim();
+}
+function splitPos(s) {
+  const m = s.match(POS_RE);
+  if (!m) return { pos: '', rest: s.trim() };
+  return { pos: m[0].trim(), rest: s.slice(m[0].length).trim() };
+}
+
+function parseText(text) {
+  const seen = new Set();
+  const items = [];
+  const IPA_CH = /[ˈˌəɪʊɛɔæθðʃʒŋɜɑɒ]/;
+  let pending = null;
+
+  function pushItem(it) {
+    it.en = cleanEn(it.en);
+    it.zh = (it.zh || '').replace(POS_ANY, '').replace(/^[;；,，\s]+/, '').replace(/[;；,，\s]+$/, '').replace(/\s+/g, ' ').trim();
+    it.pos = (it.pos || '').replace(/\s+/g, ' ').trim();
+    if (!it.pos) { const p2 = (it.zh || '').match(POS_RE); if (p2) it.pos = p2[0].trim(); }
+    it.ipa = (it.ipa || '').replace(/^[\/\[]|[\/\]]$/g, '').trim();
+    if (it.ipa) it.ipa = '/' + it.ipa + '/';
+    const key = it.en.toLowerCase();
+    if (!it.en || seen.has(key)) return;
+    seen.add(key);
+    items.push(it);
+  }
+
+  text.split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+
+    let en = '', pos = '', zh = '', ipa = '', ex = '', exZh = '';
+
+    if (t.includes('\t')) {
+      /* --- Excel 多列：词语 / 词性+释义 / 音标 / 例句 / 例句翻译 --- */
+      const cells = t.split('\t').map(s => s.trim()).filter(Boolean);
+      en = cells[0] || '';
+      cells.slice(1).forEach(c => {
+        const hasZh = /[一-龥]/.test(c);
+        if (hasZh) {
+          if (!zh) { const p = splitPos(c); pos = p.pos; zh = p.rest; }
+          else if (!exZh) { exZh = c; }
+          return;
+        }
+        const isIpa = IPA_CH.test(c) || (/^[a-zA-Zˈˌ' \-()\/]+$/.test(c) && !/\s\s/.test(c) && c.split(/\s+/).length <= 3 && !/[.!?]$/.test(c));
+        if (!ipa && isIpa) { ipa = c; return; }
+        if (!ex) { ex = c; return; }
+        if (!ipa) { ipa = c; }
+      });
+      if (pending) { pushItem(pending); pending = null; }
+      pushItem({ en, pos, zh, ipa, ex, exZh });
+      return;
+    }
+
+    const hasZh = /[一-龥]/.test(t);
+    if (hasZh) {
+      const cIdx = t.search(/[一-龥]/);
+      const zhPart = t.slice(cIdx).trim();
+      const before = t.slice(0, cIdx).trim();
+      if (pending) {
+        /* 上一行纯英文句 + 本行中文翻译，配对 */
+        pending.exZh = zhPart;
+        pushItem(pending);
+        pending = null;
+      } else {
+        let s = before;
+        const comma = s.search(/[,，]/);
+        if (comma !== -1) {
+          en = s.slice(0, comma).trim();
+          if (!zh) zh = s.slice(comma + 1).trim();
+        } else { en = s; zh = zhPart; }
+        pushItem({ en, pos, zh, ipa, ex, exZh });
+      }
+    } else {
+      /* 纯英文行：先挂起，等下一行中文翻译配对 */
+      if (pending) { pushItem(pending); pending = null; }
+      en = t;
+      pending = { en, pos: '', zh: '', ipa: '', ex: en, exZh: '' };
+    }
+  });
+  if (pending) pushItem(pending);
+  return items;
+}
+
+/* ===== 工具 ===== */
+const el = id => document.getElementById(id);
+function todayStr() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ===== 列表渲染 ===== */
+function renderHome() {
+  const view = el('listView');
+  view.innerHTML = '';
+  if (!decks.length) {
+    view.innerHTML = '<div class="empty">还没有词，点右上角「＋ 新建一批」粘贴今天的错词。</div>';
+    return;
+  }
+  const byDate = {};
+  decks.forEach(d => { (byDate[d.date] = byDate[d.date] || []).push(d); });
+  Object.keys(byDate).sort().reverse().forEach(date => {
+    const sec = document.createElement('div');
+    sec.className = 'section-date';
+    sec.textContent = date;
+    view.appendChild(sec);
+    byDate[date].forEach(d => {
+      const box = document.createElement('div');
+      box.className = 'deck';
+      box.innerHTML =
+        '<div class="info"><div class="dname">' + esc(d.name || ('错词 · ' + date)) + '</div>' +
+        '<div class="dmeta">' + d.items.length + ' 个词</div></div>' +
+        '<button class="dbtn startbtn" data-id="' + d.id + '">开始听写</button>' +
+        '<button class="dbtn addbtn" data-id="' + d.id + '">＋ 追加</button>' +
+        '<button class="dbtn delbtn" data-id="' + d.id + '">删除</button>';
+      box.querySelector('.startbtn').onclick = () => startStudy(d.id);
+      box.querySelector('.addbtn').onclick = () => openAppend(d.id);
+      box.querySelector('.delbtn').onclick = () => {
+        if (confirm('删除这批「' + (d.name || date) + '」？')) {
+          decks = decks.filter(x => x.id !== d.id);
+          persist(decks);
+          renderHome();
+        }
+      };
+      view.appendChild(box);
+    });
+  });
+}
+
+/* ===== 侧栏生词本 ===== */
+function renderDrawer() {
+  const view = el('drawerList');
+  view.innerHTML = '';
+  if (!decks.length) { view.innerHTML = '<div class="empty">还没有单词。</div>'; return; }
+  decks.forEach(d => {
+    const head = document.createElement('div');
+    head.className = 'section-date';
+    head.textContent = (d.name || ('错词 · ' + d.date)) + '（' + d.items.length + '）';
+    view.appendChild(head);
+    d.items.forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const zhHtml = settings.showZh
+        ? ((it.pos ? '<span class="posbadge" style="font-size:12px;padding:2px 7px;">' + esc(it.pos) + '</span> ' : '') +
+           (it.ipa ? '<span class="ipabadge" style="font-size:13px;">' + esc(it.ipa) + '</span> ' : '') +
+           '<span class="zhs">' + (it.zh ? esc(it.zh) : '（未填释义）') + '</span>')
+        : '';
+      row.innerHTML =
+        '<button class="chip-play" title="播放发音">🔊</button>' +
+        '<div style="text-align:left;flex:1;min-width:0"><span class="en">' + esc(it.en) + '</span>' + zhHtml +
+        (settings.showZh && it.ex ? '<div class="zhs" style="margin:4px 0 0;font-size:13px;color:#7d8ca2;">例：' + esc(it.ex) + (it.exZh ? '<br>' + esc(it.exZh) : '') + '</div>' : '') +
+        '</div>';
+      row.querySelector('.chip-play').onclick = () => speak(it.en);
+      view.appendChild(row);
+    });
+  });
+}
+function openDrawer() { renderDrawer(); el('drawerMask').classList.remove('hidden'); el('drawer').classList.add('open'); }
+function closeDrawer() { el('drawerMask').classList.add('hidden'); el('drawer').classList.remove('open'); }
+
+/* ===== 视图切换 ===== */
+function showView(v) {
+  ['listView','addView','studyView'].forEach(k => el(k).classList.add('hidden'));
+  ['homeTop','studyTop','studyBar'].forEach(k => el(k).classList.add('hidden'));
+  if (v === 'home') { el('homeTop').classList.remove('hidden'); el('listView').classList.remove('hidden'); }
+  if (v === 'add')  { el('homeTop').classList.remove('hidden'); el('addView').classList.remove('hidden'); }
+  if (v === 'study') { el('studyTop').classList.remove('hidden'); el('studyBar').classList.remove('hidden'); el('studyView').classList.remove('hidden'); }
+}
+
+/* ===== 新建 / 追加批次 ===== */
+let editingDeckId = null;
+function openAppend(id) {
+  const d = decks.find(x => x.id === id);
+  if (!d) return;
+  editingDeckId = id;
+  el('inpDate').value = d.date;
+  el('inpName').value = d.name;
+  el('inpText').value = '';
+  el('addTitle').textContent = '追加到：' + (d.name || ('错词 · ' + d.date));
+  showView('add');
+}
+el('resetBtn').onclick = () => {
+  if (confirm('确定清空本地保存的全部词库并恢复默认？你自己追加的词也会被删除。')) {
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    location.reload();
+  }
+};
+el('openAdd').onclick = () => {
+  editingDeckId = null;
+  el('inpDate').value = todayStr();
+  el('inpName').value = '';
+  el('inpText').value = '';
+  el('addTitle').textContent = '录入新错词';
+  showView('add');
+};
+el('cancelAdd').onclick = () => { editingDeckId = null; showView('home'); renderHome(); };
+el('saveAdd').onclick = () => {
+  const items = parseText(el('inpText').value);
+  if (!items.length) { alert('请先粘贴至少一行单词。'); return; }
+  if (editingDeckId) {
+    const deck = decks.find(x => x.id === editingDeckId);
+    if (deck) {
+      const exist = new Set(deck.items.map(i => i.en.toLowerCase()));
+      items.forEach(it => { if (!exist.has(it.en.toLowerCase())) deck.items.push(it); });
+      persist(decks);
+    }
+    editingDeckId = null;
+  } else {
+    const date = el('inpDate').value || todayStr();
+    const name = el('inpName').value.trim();
+    decks.push({ id: 'd_' + Date.now(), date, name, items });
+    persist(decks);
+  }
+  showView('home'); renderHome();
+};
+
+/* ===== 语音 ===== */
+let voices = [];
+let voice = null;
+function scoreVoice(v) {
+  let s = 0;
+  if (/en-US/i.test(v.lang)) s += 2;
+  else if (/^en/i.test(v.lang)) s += 1;
+  if (/Natural|Neural/i.test(v.name)) s += 3;
+  if (/Google/i.test(v.name)) s += 2;
+  if (/Samantha|Aria|Zira|Jenny|Guy|Daniel|Karen/i.test(v.name)) s += 2;
+  return s;
+}
+function refreshVoices() {
+  voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  pickVoice(); populateVoiceSel();
+}
+function pickVoice() {
+  if (settings.voiceURI) {
+    const saved = voices.find(v => v.voiceURI === settings.voiceURI);
+    if (saved) { voice = saved; return; }
+  }
+  const en = voices.filter(v => /^en/i.test(v.lang));
+  en.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  voice = en[0] || null;
+}
+function populateVoiceSel() {
+  const sel = el('voiceSel');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const en = voices.filter(v => /^en/i.test(v.lang));
+  en.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v.voiceURI;
+    o.textContent = v.name + ' · ' + v.lang;
+    sel.appendChild(o);
+  });
+  if (settings.voiceURI) sel.value = settings.voiceURI;
+  sel.style.display = en.length ? '' : 'none';
+}
+if (window.speechSynthesis) { refreshVoices(); speechSynthesis.onvoiceschanged = refreshVoices; }
+function speak(text, rate) {
+  if (!window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = voice ? voice.lang : 'en-US';
+  u.pitch = 1; u.volume = 1;
+  if (voice) u.voice = voice;
+  const r = Number(rate);
+  u.rate = (r === r && r > 0) ? r : 0.92;
+  speechSynthesis.speak(u);
+}
+
+/* ===== 听写状态 ===== */
+const state = { deck: null, queue: [], idx: 0, checked: false, results: [], mode: 'word', lastOk: false };
+
+function normalize(s) {
+  return String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[.,!?;:]/g, '').replace(/\s+/g, ' ').trim();
+}
+function isRight(u, t) { return normalize(u) === normalize(t); }
+function diffWords(user, target) {
+  const uw = normalize(user).split(' ').filter(Boolean);
+  const tw = normalize(target).split(' ').filter(Boolean);
+  const orig = target.split(/\s+/).filter(Boolean);
+  const uwSet = new Set(uw);
+  return tw.map((w, i) => {
+    const cls = uwSet.has(w) ? 'ok-word' : 'bad-word';
+    return '<span class="' + cls + '">' + esc(orig[i] || w) + '</span>';
+  }).join(' ');
+}
+
+function startStudy(deckId) {
+  const deck = decks.find(d => d.id === deckId);
+  if (!deck || !deck.items.length) return;
+  state.deck = deck;
+  startRound(deck.items);
+}
+function startRound(items) {
+  state.queue = items.slice();
+  state.idx = 0;
+  state.checked = false;
+  state.mode = 'word';
+  state.results = new Array(items.length).fill(null);
+  el('resultView').classList.add('hidden');
+  el('cardView').classList.remove('hidden');
+  renderCard();
+  showView('study');
+}
+function curTarget() { return state.mode === 'sentence' ? state.queue[state.idx].ex : state.queue[state.idx].en; }
+function syncStudyUI() {
+  el('toggleZhStudy').classList.toggle('on', settings.studyZh);
+  el('toggleExStudy').classList.toggle('on', settings.studyEx);
+  el('toggleExZhStudy').classList.toggle('on', settings.studyExZh);
+  document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('on', parseFloat(b.dataset.rate) === settings.studyRate));
+}
+
+function renderCard(auto = true, keepAnswer = false) {
+  const item = state.queue[state.idx];
+  if (!keepAnswer) {
+    state.checked = false;
+    state.lastOk = false;
+    el('feedback').textContent = ''; el('feedback').className = 'feedback';
+    el('answer').value = ''; el('answer').disabled = false; el('answer').className = 'answer';
+  }
+  syncStudyUI();
+  autoGrow();
+
+  if (state.mode === 'sentence') {
+    /* --- 例句听写模式 --- */
+    el('zh').textContent = '';
+    el('posLine').innerHTML = '';
+    const sparts = [];
+    sparts.push('<b>' + ((settings.studyEx && item.ex) ? esc(item.ex) : '') + '</b>');
+    sparts.push('<span class="exzh">' + ((settings.studyExZh && item.exZh) ? esc(item.exZh) : '') + '</span>');
+    el('exLine').innerHTML = sparts.join('');
+    el('sentenceBtn').textContent = '← 返回单词';
+    el('counter').textContent = (state.idx + 1) + ' / ' + state.queue.length;
+    el('bar').style.width = (state.idx / state.queue.length * 100) + '%';
+    if (auto) setTimeout(() => speak(item.ex, settings.studyRate), 260);
+    return;
+  }
+
+  /* --- 单词听写模式 --- */
+  el('zh').textContent = (settings.studyZh && item.zh) ? item.zh : '';
+
+  if (settings.studyZh && (item.pos || item.ipa)) {
+    el('posLine').innerHTML =
+      (item.pos ? '<span class="posbadge">' + esc(item.pos) + '</span>' : '') +
+      (item.ipa ? '<span class="ipabadge">' + esc(item.ipa) + '</span>' : '');
+  } else { el('posLine').innerHTML = ''; }
+
+  const parts = [];
+  parts.push('<b>' + ((settings.studyEx && item.ex) ? esc(item.ex) : '') + '</b>');
+  parts.push('<span class="exzh">' + ((settings.studyExZh && item.exZh) ? esc(item.exZh) : '') + '</span>');
+  el('exLine').innerHTML = parts.join('');
+
+  el('sentenceBtn').classList.toggle('hidden', !item.ex);
+  el('sentenceBtn').textContent = '✍ 听写例句';
+  el('counter').textContent = (state.idx + 1) + ' / ' + state.queue.length;
+  el('bar').style.width = (state.idx / state.queue.length * 100) + '%';
+  if (auto) setTimeout(() => speak(item.en, settings.studyRate), 260);
+}
+function check() {
+  const item = state.queue[state.idx];
+  const target = curTarget();
+  const val = el('answer').value.replace(/\r?\n/g, ' ').trim();
+  if (!val) { el('feedback').className = 'feedback bad'; el('feedback').textContent = '先写点什么再检查～'; return; }
+  state.checked = true;
+  const ok = isRight(val, target);
+  state.lastOk = ok;
+  if (ok) {
+    el('answer').className = 'answer ok';
+    el('feedback').className = 'feedback ok';
+    el('feedback').textContent = state.mode === 'sentence' ? '✓ 例句正确！' : '✓ 正确！';
+  } else {
+    el('answer').className = 'answer bad';
+    el('feedback').className = 'feedback bad';
+    el('feedback').innerHTML = '✗ 正确写法：' + diffWords(val, target);
+  }
+  if (state.mode === 'word') state.results[state.idx] = { item, ok, user: val };
+  speak(target, settings.studyRate);
+}
+function next() {
+  if (state.mode === 'sentence') { state.mode = 'word'; renderCard(); return; }
+  if (!state.checked) {
+    const item = state.queue[state.idx];
+    state.results[state.idx] = { item, ok: false, user: el('answer').value.trim() };
+  }
+  state.idx++;
+  if (state.idx >= state.queue.length) { showResult(); return; }
+  renderCard();
+}
+function prev() {
+  if (state.mode === 'sentence') { state.mode = 'word'; renderCard(); return; }
+  if (state.idx <= 0) return;
+  state.idx--;
+  renderCard();
+}
+function showResult() {
+  el('bar').style.width = '100%';
+  const total = state.queue.length;
+  const right = state.results.filter(r => r && r.ok).length;
+  el('score').innerHTML = right + ' / ' + total + '<small>正确 ' + Math.round(right / total * 100) + '%</small>';
+  el('counter').textContent = total + ' / ' + total;
+  const list = el('resultList'); list.innerHTML = '';
+  state.queue.forEach((item, i) => {
+    const r = state.results[i] || { item, ok: false, user: '' };
+    const div = document.createElement('div');
+    div.className = 'row';
+    div.innerHTML =
+      '<div style="text-align:left"><span class="en">' + esc(item.en) + '</span>' +
+      (item.zh ? '<span class="zhs">' + (item.pos ? esc(item.pos) + ' ' : '') + esc(item.zh) + '</span>' : '') + '</div>' +
+      (r.ok ? '<span class="tag ok">✓</span>' : '<span class="tag bad">✗ 填：' + esc(r.user || '空') + '</span>');
+    list.appendChild(div);
+  });
+  el('againWrong').classList.toggle('hidden', state.results.every(r => r && r.ok));
+  el('cardView').classList.add('hidden');
+  el('resultView').classList.remove('hidden');
+}
+
+el('playBtn').onclick = () => speak(curTarget(), settings.studyRate);
+document.querySelectorAll('#speedSeg button').forEach(b => {
+  b.onclick = () => {
+    settings.studyRate = parseFloat(b.dataset.rate);
+    saveSettings(); syncStudyUI();
+  };
+});
+el('toggleZhStudy').onclick = () => { settings.studyZh = !settings.studyZh; saveSettings(); if (!el('cardView').classList.contains('hidden')) renderCard(false, true); };
+el('toggleExStudy').onclick = () => {
+  settings.studyEx = !settings.studyEx; saveSettings();
+  if (!el('cardView').classList.contains('hidden')) renderCard(false, true);
+  const item = state.queue[state.idx];
+  if (settings.studyEx && item && item.ex) speak(item.ex, settings.studyRate);
+};
+el('toggleExZhStudy').onclick = () => { settings.studyExZh = !settings.studyExZh; saveSettings(); if (!el('cardView').classList.contains('hidden')) renderCard(false, true); };
+el('sentenceBtn').onclick = () => {
+  const it = state.queue[state.idx];
+  if (!it || !it.ex) return;
+  state.mode = state.mode === 'sentence' ? 'word' : 'sentence';
+  if (state.mode === 'sentence') { settings.studyEx = false; settings.studyExZh = false; saveSettings(); syncStudyUI(); }
+  renderCard();
+};
+el('checkBtn').onclick = check;
+el('rewriteBtn').onclick = () => {
+  state.checked = false; state.lastOk = false;
+  el('answer').value = ''; el('answer').disabled = false; el('answer').className = 'answer';
+  el('feedback').textContent = ''; el('feedback').className = 'feedback';
+  autoGrow(); el('answer').focus();
+};
+el('nextBtn').onclick = next;
+el('prevBtn').onclick = prev;
+el('finishBtn').onclick = () => {
+  const item = state.queue[state.idx];
+  if (state.mode === 'word' && item && !state.checked) {
+    state.results[state.idx] = { item, ok: false, user: el('answer').value.trim() };
+  }
+  showResult();
+};
+function autoGrow() { const a = el('answer'); a.style.height = 'auto'; a.style.height = Math.max(a.scrollHeight, 34) + 'px'; }
+el('answer').addEventListener('input', autoGrow);
+el('answer').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (!state.checked) { check(); if (state.checked && state.lastOk) next(); }
+  else next();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  if (el('studyView').classList.contains('hidden')) return;
+  e.preventDefault();
+  if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  else speak(curTarget(), settings.studyRate);
+});
+el('againWrong').onclick = () => {
+  const wrong = state.queue.filter((it, i) => state.results[i] && !state.results[i].ok);
+  startRound(wrong.length ? wrong : state.queue);
+};
+el('againAll').onclick = () => startRound(state.deck.items);
+el('backHome').onclick = () => { showView('home'); renderHome(); };
+el('backHome2').onclick = () => { showView('home'); renderHome(); };
+
+/* ===== 总览 / 释义开关 / 音色 ===== */
+function syncLabels() {
+  el('toggleZh').textContent = '释义';
+}
+function flipHomeZh() {
+  settings.showZh = !settings.showZh;
+  saveSettings(); syncLabels();
+  if (el('drawer').classList.contains('open')) renderDrawer();
+}
+el('openOverview').onclick = openDrawer;
+el('openDrawerStudy').onclick = openDrawer;
+el('drawerClose').onclick = closeDrawer;
+el('drawerMask').onclick = closeDrawer;
+el('toggleZh').onclick = flipHomeZh;
+const voiceSelEl = el('voiceSel');
+if (voiceSelEl) voiceSelEl.onchange = e => {
+  settings.voiceURI = e.target.value;
+  saveSettings(); pickVoice();
+};
+
+syncLabels();
+renderHome();
 </script>
 </body>
 </html>
