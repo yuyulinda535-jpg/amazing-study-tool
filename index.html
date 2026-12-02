@@ -603,6 +603,34 @@ function normalize(s) {
     .replace(/[.,!?;:]/g, '').replace(/\s+/g, ' ').trim();
 }
 function isRight(u, t) { return normalize(u) === normalize(t); }
+function diffLetters(disp, tNorm, uNorm) {
+  // 字符级编辑距离对齐：对上的字母标绿，替换/漏写的字母标红，用户多出的字母不影响目标词
+  const tc = [...tNorm], uc = [...uNorm];
+  const n = tc.length, m = uc.length;
+  const S = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 0; i <= n; i++) S[i][0] = -i;
+  for (let j = 0; j <= m; j++) S[0][j] = -j;
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      const sub = tc[i - 1] === uc[j - 1] ? 1 : -1;
+      S[i][j] = Math.max(S[i - 1][j - 1] + sub, S[i - 1][j] - 1, S[i][j - 1] - 1);
+    }
+  }
+  const matchT = new Array(n).fill(false);
+  let i = n, j = m;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && tc[i - 1] === uc[j - 1] && S[i][j] === S[i - 1][j - 1] + 1) { matchT[i - 1] = true; i--; j--; }
+    else if (i > 0 && j > 0 && S[i][j] === S[i - 1][j - 1] - 1) { i--; j--; }
+    else if (i > 0 && S[i][j] === S[i - 1][j] - 1) { i--; }
+    else { j--; }
+  }
+  let out = '';
+  [...disp].forEach((ch, k) => {
+    const cls = matchT[k] ? 'ok-word' : 'bad-word';
+    out += '<span class="' + cls + '">' + esc(ch) + '</span>';
+  });
+  return out;
+}
 function diffWords(user, target) {
   const uw = normalize(user).split(' ').filter(Boolean);
   const tw = normalize(target).split(' ').filter(Boolean);
@@ -638,20 +666,21 @@ function diffWords(user, target) {
   }
 
   let html = '';
-  const extras = [];
   pairs.forEach(p => {
     const disp = p.ti != null ? esc(orig[p.ti] || p.t) : '';
     if (p.type === 'eq') {
       html += '<span class="ans">' + disp + '</span> ';
     } else if (p.type === 'replace') {
-      html += '<span class="ok-word">' + disp + '</span> <span class="bad-word strike">' + esc(p.u) + '</span> ';
+      // 拼写错误：只渲染正确词，对上的字母绿、错/漏字母红，不再重复用户错词
+      html += diffLetters(disp, p.t, p.u) + ' ';
     } else if (p.type === 'insT') {
-      html += '<span class="ok-word">' + disp + '</span> ';
+      // 漏写整词：该词标红，不显示（缺）标记
+      html += '<span class="bad-word">' + disp + '</span> ';
     } else {
-      extras.push(p.u);
+      // 多写：原位红色删除线，不加前置斜线
+      html += '<span class="bad-word strike">' + esc(p.u) + '</span> ';
     }
   });
-  if (extras.length) html += '<span class="bad-word strike">（多写：' + extras.map(esc).join(' ') + '）</span>';
   return html.trim();
 }
 
@@ -870,4 +899,3 @@ renderHome();
 </script>
 </body>
 </html>
-
