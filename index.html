@@ -828,25 +828,30 @@ function renderHome() {
 }
 
 /* ===== 侧栏生词本 ===== */
-let drawerAll = false;
+let drawerScope = 'all'; /* all=全部批次；deck=仅当前听写批次 */
 function renderDrawer() {
   const view = el('drawerList');
   view.innerHTML = '';
-  const inSentence = !drawerAll && state.deckType === 'sentence' && state.deck;
-  el('drawerTitle').textContent = inSentence ? '📖 句子本' : '📖 生词本';
-  el('openDrawerStudy').textContent = inSentence ? '📖 句子本' : '📖 生词本';
-  const list = inSentence ? [state.deck] : decks;
-  if (!list.length || !list[0].items.length) { view.innerHTML = '<div class="empty">' + (inSentence ? '本批还没有句子。' : '还没有单词。') + '</div>'; return; }
+  const inSentence = state.deckType === 'sentence' && state.deck;
+  const deckOnly = drawerScope === 'deck' && state.deck;
+  const scopeList = deckOnly ? [state.deck] : decks;
+  let title = '📖 生词本';
+  if (deckOnly && inSentence) title = '📖 本批句子';
+  else if (deckOnly) title = '📖 本批生词';
+  el('drawerTitle').textContent = title;
+  el('openDrawerStudy').textContent = deckOnly && inSentence ? '📖 本批句子' : (deckOnly ? '📖 本批生词' : '📖 生词本');
+  const list = scopeList;
+  if (!list.length || !list[0].items.length) { view.innerHTML = '<div class="empty">' + (deckOnly ? (inSentence ? '本批还没有句子。' : '本批还没有单词。') : '还没有单词。') + '</div>'; return; }
   list.forEach(d => {
     const head = document.createElement('div');
     head.className = 'section-date';
-    head.textContent = (d.name || (inSentence ? '句子 · ' : '错词 · ') + d.date) + '（' + d.items.length + '）';
+    head.textContent = (d.name || (d.type === 'sentence' ? '句子 · ' : '错词 · ') + d.date) + '（' + d.items.length + '）';
     view.appendChild(head);
     d.items.forEach(it => {
       const row = document.createElement('div');
       row.className = 'row';
       const actions = '<div class="row-actions"><button class="row-edit" title="编辑">✏️</button><button class="row-del" title="删除">🗑</button></div>';
-      if (inSentence) {
+      if (d.type === 'sentence') {
         const main = it.ex || it.en;
         row.innerHTML =
           '<button class="chip-play" title="播放发音">🔊</button>' +
@@ -1542,8 +1547,8 @@ function flipHomeZh() {
   saveSettings(); syncLabels();
   if (el('drawer').classList.contains('open')) renderDrawer();
 }
-el('openOverview').onclick = () => { drawerAll = true; openDrawer(); };
-el('openDrawerStudy').onclick = () => { drawerAll = false; openDrawer(); };
+el('openOverview').onclick = () => { drawerScope = 'all'; openDrawer(); };
+el('openDrawerStudy').onclick = () => { drawerScope = 'deck'; openDrawer(); };
 el('drawerClose').onclick = closeDrawer;
 el('drawerMask').onclick = closeDrawer;
 el('toggleZh').onclick = flipHomeZh;
