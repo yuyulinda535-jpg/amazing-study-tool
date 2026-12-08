@@ -119,7 +119,7 @@
   .speed { display: flex; gap: 6px; background: #f0e8da; border-radius: 12px; padding: 4px; }
   .speed button { border: 1px solid transparent; background: transparent; font-family: inherit; font-size: 13px; font-weight: 400; color: #3a3126; padding: 7px 11px; border-radius: 9px; cursor: pointer; }
   .speed button.on { background: rgba(92,72,44,.12); color: #3a3126; box-shadow: none; }
-  .answer-wrap { position: relative; width: 100%; height: 88px; margin-top: 10px; flex-shrink: 0; }
+  .answer-wrap { position: relative; width: 100%; height: auto; min-height: 88px; margin-top: 10px; flex-shrink: 0; }
   textarea.answer {
     position: absolute; bottom: 0; top: auto; left: 0; width: 100%; font-family: inherit; font-size: clamp(26px, 4.0vw, 36px); font-weight: 400; letter-spacing: 1px;
     text-align: center; padding: 0 18px 10px; background: transparent; color: #2b2620; outline: none;
@@ -145,6 +145,13 @@
   .feedback .bad-word { color: #cc4545; font-weight: 400; }
   .feedback .strike { text-decoration: line-through; }
   .card.sentence-mode .feedback { font-size: clamp(19px, 2.5vw, 25px); height: auto; min-height: 30px; max-height: none; overflow: visible; gap: 0 .35em; line-height: 1.12; align-content: flex-start; margin-top: 48px; }
+  /* 单词听写页：收紧输入框上方留白，保证整页不滚动 */
+  .card:not(.sentence-mode) .answer-wrap { min-height: 58px; margin-top: 4px; }
+  .card:not(.sentence-mode) .playrow { margin-top: 2px; }
+  .card:not(.sentence-mode) .exline { flex-shrink: 0; max-width: 100%; }
+  .card:not(.sentence-mode) .actions { margin-top: 8px; }
+  .card.sentence-mode .playrow { margin-top: 10px; }
+  .card.sentence-mode .actions { margin-top: 12px; }
   .card.sentence-mode textarea.answer { font-size: clamp(19px, 2.5vw, 25px); line-height: 1.3; }
   .card.sentence-mode .zh { display: none; }
   .card.sentence-mode .posline { display: none; }
@@ -168,6 +175,30 @@
   .tag { font-size: 14px; font-weight: 400; padding: 4px 10px; border-radius: 9px; white-space: nowrap; }
   .tag.ok { background: #eafaf2; color: #1d8a55; }
   .tag.bad { background: #fff0f0; color: #c33d3d; }
+
+  /* ===== 反馈区提示与修正按钮 ===== */
+  .fixhint { font-size: 14px; font-weight: 400; color: #a8683c; letter-spacing: 0; align-self: center; }
+  .fixbtn {
+    font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1; cursor: pointer;
+    color: #3a3126; background: rgba(92,72,44,.12); border: 1px solid rgba(92,72,44,.28);
+    border-radius: 9px; padding: 6px 12px; align-self: center; letter-spacing: 0;
+  }
+  .fixbtn:active { transform: scale(.96); }
+
+  /* ===== 选中单词浮动按钮 / 提示 ===== */
+  .seladd {
+    position: fixed; z-index: 60; display: inline-flex; align-items: center; justify-content: center;
+    font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1; cursor: pointer;
+    padding: 8px 14px; border-radius: 10px; color: #2b2620;
+    background: #fdf8ef; border: 1px solid rgba(92,72,44,.35); box-shadow: 0 6px 18px rgba(120,96,60,.22);
+  }
+  .seladd:active { transform: scale(.96); }
+  .toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 70;
+    font-size: 14px; font-weight: 400; color: #2b2620; background: #fdf8ef;
+    border: 1px solid rgba(92,72,44,.25); box-shadow: 0 8px 22px rgba(120,96,60,.2);
+    border-radius: 999px; padding: 9px 18px; max-width: 80vw; text-align: center;
+  }
 
   @media (max-width: 640px) {
     .top, .study-top { padding: 10px 16px 8px; }
@@ -260,6 +291,7 @@
       <button class="btn play" id="playBtn">🔊 播放</button>
       <button class="btn play" id="exPlayBtn" title="播放例句（Alt）">🔊 听例句</button>
       <button class="btn play slow" id="sentenceBtn">✍ 听写例句</button>
+      <button class="btn play slow" id="autoPlayBtn" title="关闭后进题不自动朗读">🔊 自动播放</button>
       <button class="btn play slow" id="toggleZhStudy">释义</button>
       <button class="btn play slow" id="toggleExStudy">例句</button>
       <button class="btn play slow" id="toggleExZhStudy">翻译</button>
@@ -285,6 +317,10 @@
     </div>
   </div>
 </div>
+
+<!-- ===== 选中单词浮动按钮 ===== -->
+<button class="seladd hidden" id="selAddBtn">＋ 加入生词表</button>
+<div class="toast hidden" id="toast"></div>
 
 <!-- ===== 编辑弹窗 ===== -->
 <div class="modal-mask hidden" id="editMask">
@@ -451,7 +487,7 @@ function cleanEn(s) {
 function splitPos(s) {
   const m = s.match(POS_RE);
   if (!m) return { pos: '', rest: s.trim() };
-  return { pos: m[0].trim(), rest: s.slice(m[0].length).trim() };
+  return { pos: m[0].trim(), rest: s.slice(m.index + m[0].length).trim() };
 }
 
 function looksIpaStr(s) {
@@ -476,7 +512,12 @@ function repairItems(items) {
     }
     const ep = (it.en.match(posRe) || [])[0];
     if (ep) { it.pos = it.pos || ep.trim(); it.en = it.en.replace(posRe, '').trim(); }
-    it.zh = (it.zh || '').replace(posAny, '').replace(/^[;；,，\s]+|[;；,，\s]+$/g, '').trim();
+    it.zh = (it.zh || '');
+    if (!it.pos) { const zp = it.zh.match(posAny); if (zp) it.pos = zp[0].trim(); }
+    it.zh = it.zh.replace(posAny, '').replace(/^[;；,，\s]+|[;；,，\s]+$/g, '').trim();
+    splitIpaFromZh(it);
+    splitExFromZh(it);
+    if (it.ipa) it.ipa = '/' + String(it.ipa).replace(/^[\/\[]+|[\/\]]+$/g, '').trim() + '/';
     return it;
   };
   const out = []; let cur = null;
@@ -496,6 +537,62 @@ function repairItems(items) {
     else if (!cur.exZh && it.zh && (looksIpaStr(it.en) || !isSentenceStr(it.en))) cur.exZh = it.zh;
   }
   return out.filter(x => (x.en || '').trim());
+}
+
+/* 字段粘连清洗：音标↔释义、英文例句↔中文翻译 混在一起时拆开 */
+function ipaTokenRe() { return /[\/\[]\s*([ˈˌa-zA-Zəɪʊɛɔæθðʃʒŋɜɑɒʌː'’\-\.\(\), ]{1,60}?)\s*[\/\]]/; }
+function splitIpaFromZh(it) {
+  if (!it || !it.zh) return;
+  const IPA_TOKEN_RE = ipaTokenRe();
+  if (!it.ipa) {
+    const m = it.zh.match(IPA_TOKEN_RE);
+    if (m && /[ˈˌəɪʊɛɔæθðʃʒŋɜɑɒʌː]/.test(m[1])) {
+      it.ipa = '/' + m[1].trim() + '/';
+      it.zh = (it.zh.slice(0, m.index) + ' ' + it.zh.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+    } else {
+      const lead = it.zh.match(/^([a-zA-Zˈˌəɪʊɛɔæθðʃʒŋɜɑɒʌː'’\-\. ]{2,}?)\s*[，,；;]/);
+      if (lead && /[ˈˌəɪʊɛɔæθðʃʒŋɜɑɒʌː]/.test(lead[1])) {
+        it.ipa = '/' + lead[1].trim() + '/';
+        it.zh = it.zh.slice(lead[0].length).trim();
+      }
+    }
+  } else {
+    it.zh = it.zh.replace(IPA_TOKEN_RE, ' ').replace(/\s+/g, ' ').trim();
+  }
+  it.zh = it.zh.replace(/^[\/\[\]\s,，;；]+|[\/\]]+$/g, '').replace(/[（(]\s*[）)]/g, '').replace(/\s+/g, ' ').trim();
+}
+function splitExFromZh(it) {
+  if (!it || !it.ex) return;
+  if (!/[一-龥]/.test(it.ex)) return;
+  const i = it.ex.search(/[一-龥]/);
+  const enPart = it.ex.slice(0, i).replace(/[\s，,；;]+$/, '').trim();
+  const zhPart = it.ex.slice(i).trim();
+  if (!enPart) {
+    it.exZh = it.exZh || zhPart;
+    it.ex = '';
+    return;
+  }
+  it.ex = enPart;
+  if (!it.exZh) it.exZh = zhPart;
+}
+
+/* 单行混排解析：single /ˈsɪŋɡl/adj. 单一的 There is only one rule. 这里只有一条规则。 */
+function parseInlineLine(line) {
+  const m = line.match(/\/[^\/]{1,60}\//);
+  const ipa = m ? m[0] : '';
+  let s = m ? (line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length)) : line;
+  s = s.replace(/[\u00A0\u3000]/g, ' ').replace(/\s+/g, ' ').trim();
+  const zhIdx = s.search(/[\u4e00-\u9fa5]/);
+  let head = zhIdx >= 0 ? s.slice(0, zhIdx).trim() : s.trim();
+  let rest = zhIdx >= 0 ? s.slice(zhIdx).trim() : '';
+  let pos = '';
+  const pm = head.match(POS_ANY);
+  if (pm) { pos = pm[0].trim(); head = head.replace(POS_ANY, ' ').trim(); }
+  const en = head.replace(/\s+/g, ' ').trim();
+  let zh = rest, ex = '', exZh = '';
+  const mm = rest.match(/^([\u4e00-\u9fa5][^A-Za-z]*?)\s*([A-Z][\s\S]*?[.!?]["'”’]?)\s*([\u4e00-\u9fa5][\s\S]*)$/);
+  if (mm) { zh = mm[1].trim(); ex = mm[2].trim(); exZh = mm[3].trim(); }
+  return { en: en, pos: pos, zh: zh, ipa: ipa, ex: ex, exZh: exZh };
 }
 
 function parseText(text) {
@@ -522,8 +619,10 @@ function parseText(text) {
 
   function pushItem(it) {
     it.en = cleanEn(decodeEntity(it.en));
-    it.zh = decodeEntity(it.zh).replace(POS_ANY, '').replace(/^[;；,，\s]+/, '').replace(/[;；,，\s]+$/, '').replace(/\s+/g, ' ').trim();
+    it.zh = decodeEntity(it.zh);
     it.pos = (it.pos || '').replace(/\s+/g, ' ').trim();
+    if (!it.pos) { const zp0 = (it.zh.match(POS_ANY) || [])[0]; if (zp0) it.pos = zp0.trim(); }
+    it.zh = it.zh.replace(POS_ANY, '').replace(/^[;；,，\s]+/, '').replace(/[;；,，\s]+$/, '').replace(/\s+/g, ' ').trim();
     /* 词位混进词性/中文时，拆回正确字段 */
     if (/[一-龥]/.test(it.en)) {
       const ci = it.en.search(/[一-龥]/);
@@ -536,13 +635,23 @@ function parseText(text) {
     it.ipa = decodeEntity(it.ipa).replace(/^[\/\[\,\'ˈ\s]+|[\/\]]$/g, '').trim();
     it.ex = decodeEntity(it.ex);
     it.exZh = decodeEntity(it.exZh);
-    const ipaLike = s => s && !/\s/.test(s) && (IPA_CH.test(s) || /^\/.*\/$/.test(s) || /^[a-zA-Zˈˌ'()\-əɪʊɛɔæθðʃʒŋɜɑɒʌ]+$/.test(s));
+    const ipaLike = s => {
+      if (!s) return false;
+      const t2 = s.replace(/^[\/\[]+|[\/\]]+$/g, '').trim();
+      if (!t2 || /[\u4e00-\u9fa5]/.test(t2)) return false;
+      if (t2.length > 60 || /[.!?]$/.test(t2) || /,/.test(t2)) return false;
+      return /[ˈˌːəɪʊɛɔæθðʃʒŋɜɑɒʌɡ]/.test(t2) || /^[a-zA-Z'’\- ]+$/.test(t2);
+    };
     const sentLike = s => s && /\s/.test(s) && /[.!?]$/.test(s.trim());
     if (sentLike(it.ipa) && ipaLike(it.ex)) { const tmp = it.ipa; it.ipa = it.ex; it.ex = tmp; }
     else if (sentLike(it.ipa) && !it.ex) { it.ex = it.ipa; it.ipa = ''; }
     it.ipa = it.ipa.replace(/^[\/\[]|[\/\]]$/g, '').trim();
     if (it.ipa && ipaLike(it.ipa)) it.ipa = '/' + it.ipa + '/';
     else if (it.ipa) { if (!it.ex) it.ex = it.ipa; it.ipa = ''; }
+    splitIpaFromZh(it);
+    splitExFromZh(it);
+    it.ipa = (it.ipa || '').replace(/^[\/\[]+|[\/\]]+$/g, '').trim();
+    if (it.ipa) it.ipa = '/' + it.ipa + '/';
     const key = it.en.toLowerCase();
     if (!it.en || seen.has(key)) return;
     seen.add(key);
@@ -560,10 +669,18 @@ function parseText(text) {
       const cells = t.split('\t').map(cleanCell);
       en = cells[0] || '';
       const zhCell = cells[1] || '';
-      ipa = cells[2] || '';
-      ex = cells[3] || '';
-      exZh = cells[4] || '';
-      const sp = splitPos(zhCell); pos = sp.pos; zh = sp.rest;
+      const c2 = cells[2] || '', c3 = cells[3] || '', c4 = cells[4] || '';
+      const isIpaCell = v => !!v && v.length <= 60 && !/[\u4e00-\u9fa5]/.test(v) &&
+        (/\/[^\/]+\//.test(v) || /[ˈˌːəɪʊɛɔæθðʃʒŋɜɑɒʌɡ]/.test(v));
+      if (isIpaCell(c2)) { ipa = c2; ex = c3; exZh = c4; }
+      else if (c2) { ipa = ''; ex = c2; exZh = c3 || c4; }
+      else { ipa = ''; ex = c3; exZh = c4; }
+      let zhCellClean = zhCell;
+      if (!ipa) {
+        const ipaInCell = zhCell.match(/\/[^\/]{1,60}\//);
+        if (ipaInCell) { ipa = ipaInCell[0]; zhCellClean = zhCell.replace(ipaInCell[0], ' ').trim(); }
+      }
+      const sp = splitPos(zhCellClean); pos = sp.pos; zh = sp.rest;
       if (/^(词|单词|英文|word)$/i.test(en) || /释义/.test(zhCell)) return;
       if (pending) { pushItem(pending); pending = null; }
       pushItem({ en, pos, zh, ipa, ex, exZh });
@@ -589,6 +706,15 @@ function parseText(text) {
       return;
     }
 
+    /* --- 单行混排：单词 /音标/词性 释义 英文例句 中文翻译 --- */
+    const inlineIpaM = t.match(/\/[^\/]{1,60}\//);
+    if (inlineIpaM && /[\u4e00-\u9fa5]/.test(t) && t.slice(0, inlineIpaM.index).trim()) {
+      const parsed = parseInlineLine(t);
+      if (pending) { pushItem(pending); pending = null; }
+      pushItem(parsed);
+      return;
+    }
+
     const hasZh = /[一-龥]/.test(t);
     if (hasZh) {
       const cIdx = t.search(/[一-龥]/);
@@ -608,7 +734,10 @@ function parseText(text) {
             pending.exZh = zhPart;
             pushItem(pending); pending = null;
           } else {
-            const spB = splitPos(before);
+            const ipaB = before.match(/\/[^\/]{1,60}\//);
+            if (ipaB && !pending.ipa) pending.ipa = ipaB[0];
+            const beforeNoIpa = ipaB ? before.replace(ipaB[0], ' ').trim() : before;
+            const spB = splitPos(beforeNoIpa);
             const sp = splitPos(zhPart);
             pending.pos = pending.pos || spB.pos || sp.pos;
             pending.zh = sp.rest;
@@ -1127,6 +1256,9 @@ function renderCard(auto = true, keepAnswer = false) {
   }
   syncStudyUI();
   el('cardView').classList.toggle('sentence-mode', state.mode === 'sentence');
+  el('autoPlayBtn').classList.toggle('hidden', state.mode !== 'sentence');
+  el('autoPlayBtn').classList.toggle('on', settings.autoPlay !== false);
+  el('autoPlayBtn').textContent = settings.autoPlay === false ? '🔇 自动播放已关' : '🔊 自动播放';
   el('cardView').classList.remove('compact');
   el('sentenceBtn').classList.toggle('hidden', state.deckType === 'sentence');
   el('exPlayBtn').classList.toggle('hidden', !item || !item.ex);
@@ -1145,7 +1277,7 @@ function renderCard(auto = true, keepAnswer = false) {
     el('counter').textContent = (state.idx + 1) + ' / ' + state.queue.length;
     el('bar').style.width = (state.idx / state.queue.length * 100) + '%';
     el('cardView').classList.toggle('ex-empty', !el('exLine').textContent.trim());
-    if (auto) setTimeout(() => speak(sText, settings.studyRate), 260);
+    if (auto && settings.autoPlay !== false) setTimeout(() => speak(sText, settings.studyRate), 260);
     return;
   }
 
@@ -1159,7 +1291,8 @@ function renderCard(auto = true, keepAnswer = false) {
   } else { el('posLine').innerHTML = ''; }
 
   const parts = [];
-  parts.push('<b>' + ((settings.studyEx && item.ex) ? esc(item.ex) : '') + '</b>');
+  const exShow = (item.fromSel && item.ex) ? maskSelWord(item.ex, item.en) : (item.ex || '');
+  parts.push('<b>' + ((settings.studyEx && exShow) ? esc(exShow) : '') + '</b>');
   parts.push('<span class="exzh">' + ((settings.studyExZh && item.exZh) ? esc(item.exZh) : '') + '</span>');
   el('exLine').innerHTML = parts.join('');
   el('zh').classList.toggle('empty', !el('zh').textContent.trim());
@@ -1171,7 +1304,37 @@ function renderCard(auto = true, keepAnswer = false) {
   el('bar').style.width = (state.idx / state.queue.length * 100) + '%';
   if (auto) setTimeout(() => speak(item.en, settings.studyRate), 260);
   el('cardView').classList.toggle('ex-empty', !el('exLine').textContent.trim());
+  requestAnimationFrame(() => fitExLine());
 }
+/* 单词页：例句太长时自动缩字号，保证不与播放行重叠、整页不滚动 */
+function fitExLine() {
+  const ex = el('exLine');
+  if (!ex) return;
+  const b = ex.querySelector('b'), zh = ex.querySelector('.exzh');
+  if (!b) return;
+  if (state.mode !== 'word') { b.style.fontSize = ''; if (zh) zh.style.fontSize = ''; return; }
+  b.style.fontSize = ''; if (zh) zh.style.fontSize = '';
+  let fb = parseFloat(getComputedStyle(b).fontSize) || 22;
+  let fz = zh ? (parseFloat(getComputedStyle(zh).fontSize) || 18) : 18;
+  const play = document.querySelector('.card .playrow');
+  if (!play) return;
+  const card = el('cardView');
+  const main = card.parentElement;
+  if (!main || !card.getBoundingClientRect().height) return;
+  const overlap = () =>
+    main.scrollHeight > main.clientHeight + 1 ||
+    ex.getBoundingClientRect().bottom > play.getBoundingClientRect().top - 2;
+  let guard = 0;
+  while (overlap() && fb > 13 && guard++ < 20) {
+    fb -= 0.5; fz = Math.max(13, fz - 0.5);
+    b.style.fontSize = fb + 'px';
+    b.style.lineHeight = '1.2';
+    if (zh) { zh.style.fontSize = fz + 'px'; zh.style.lineHeight = '1.3'; }
+  }
+}
+window.addEventListener('resize', () => {
+  if (!el('studyView').classList.contains('hidden')) fitExLine();
+});
 function check() {
   const item = state.queue[state.idx];
   const target = curTarget();
@@ -1188,13 +1351,45 @@ function check() {
   } else {
     el('answer').className = 'answer bad';
     el('feedback').className = 'feedback bad';
-    el('feedback').innerHTML = diffWords(val, target);
+    const nu = normalize(val), nt = normalize(target);
+    const trunc = state.mode === 'word' && nt && nu.length > nt.length && (nu.endsWith(nt) || nu.startsWith(nt));
+    if (trunc) {
+      el('feedback').innerHTML =
+        '<span class="ans">你写：' + esc(val.trim()) + '</span>' +
+        '<span class="fixhint">⚠ 词条「' + esc(target) + '」疑似缺字母</span>' +
+        '<button class="fixbtn" id="fixItemBtn">修正为「' + esc(val.trim()) + '」</button>';
+      const fb = el('fixItemBtn');
+      if (fb) fb.onclick = () => fixItemEn(val.trim());
+    } else {
+      el('feedback').innerHTML = diffWords(val, target);
+    }
     beepWrong();
   }
   syncFeedbackQuiet();
   if (state.mode === 'word' || state.deckType === 'sentence') state.results[state.idx] = { item, ok, user: val };
   saveResume();
-  speak(target, settings.studyRate);
+  speak(normHintTarget(val, target), settings.studyRate);
+}
+/* 词条疑似缺字母时，改为朗读你写出的完整形式，避免读出残词 */
+function normHintTarget(val, target) {
+  const nu = normalize(val), nt = normalize(target);
+  if (state.mode === 'word' && nt && nu.length > nt.length && (nu.endsWith(nt) || nu.startsWith(nt))) return val.trim();
+  return target;
+}
+/* 一键把词条英文修正为正确拼写 */
+function fixItemEn(word) {
+  const item = state.queue[state.idx];
+  if (!item || !word) return;
+  const old = item.en;
+  item.en = cleanEn(word.replace(/\s+/g, ' ').trim());
+  persist(decks);
+  state.checked = false;
+  el('answer').className = 'answer ok';
+  el('feedback').className = 'feedback ok';
+  el('feedback').innerHTML = '<span class="ok-word">' + esc(item.en) + '</span>';
+  syncFeedbackQuiet();
+  showToast('词条已修正：' + old + ' → ' + item.en);
+  speak(item.en, settings.studyRate);
 }
 function next() {
   if (state.mode === 'sentence' && state.deckType === 'word') { state.mode = 'word'; renderCard(); return; }
@@ -1263,6 +1458,12 @@ el('toggleExStudy').onclick = () => {
   if (settings.studyEx && item && item.ex) speak(item.ex, settings.studyRate);
 };
 el('toggleExZhStudy').onclick = () => { settings.studyExZh = !settings.studyExZh; saveSettings(); if (!el('cardView').classList.contains('hidden')) renderCard(false, true); };
+el('autoPlayBtn').onclick = () => {
+  settings.autoPlay = settings.autoPlay === false ? true : false;
+  saveSettings();
+  if (!settings.autoPlay && window.speechSynthesis) speechSynthesis.cancel();
+  if (!el('cardView').classList.contains('hidden')) renderCard(false, true);
+};
 el('sentenceBtn').onclick = () => {
   const it = state.queue[state.idx];
   if (!it || !it.ex) return;
@@ -1287,7 +1488,15 @@ el('finishBtn').onclick = () => {
   }
   showResult();
 };
-function autoGrow() { const a = el('answer'); a.style.top = 'auto'; a.style.bottom = '0px'; a.style.height = 'auto'; a.style.height = Math.max(a.scrollHeight, 34) + 'px'; }
+function autoGrow() {
+  const a = el('answer');
+  a.style.top = 'auto'; a.style.bottom = '0px'; a.style.height = 'auto';
+  const h = Math.max(a.scrollHeight, 34);
+  a.style.height = h + 'px';
+  const wrap = el('answerWrap');
+  const pad = state.mode === 'sentence' ? 18 : 12;
+  if (wrap) wrap.style.height = (h + pad) + 'px';
+}
 el('answer').addEventListener('input', autoGrow);
 el('answer').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
@@ -1342,6 +1551,107 @@ const voiceSelEl = el('voiceSel');
 if (voiceSelEl) voiceSelEl.onchange = e => {
   settings.voiceURI = e.target.value;
   saveSettings(); pickVoice();
+};
+
+/* ===== 句子页选中单词 → 存入独立批次（带原例句） ===== */
+const SENT_DECK_ID = 'd_sent_extract';
+const SENT_DECK_NAME = '句子提取生词';
+
+function findExtractDeck() { return decks.find(d => d.id === SENT_DECK_ID) || null; }
+/* 卡片上把目标词遮成横线，避免例句直接泄题 */
+function maskSelWord(sentence, word) {
+  if (!sentence) return '';
+  if (!word) return sentence;
+  const safe = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  try {
+    return sentence.replace(new RegExp('\\b' + safe + '\\b', 'gi'), '＿＿＿');
+  } catch (e) { return sentence; }
+}
+function ensureExtractDeck() {
+  let d = findExtractDeck();
+  if (!d) {
+    d = { id: SENT_DECK_ID, date: todayStr(), name: SENT_DECK_NAME, type: 'word', items: [] };
+    decks.push(d);
+  }
+  return d;
+}
+function addToExtractDeck(word, src) {
+  const w = cleanEn((word || '').replace(/\s+/g, ' ').trim());
+  if (!w) return 'empty';
+  const d = ensureExtractDeck();
+  const key = w.toLowerCase();
+  if (d.items.some(x => (x.en || '').toLowerCase() === key)) return 'dup';
+  d.items.push({
+    en: w, pos: '', zh: '', ipa: '',
+    ex: (src && src.ex) || '',
+    exZh: (src && src.exZh) || '',
+    fromSel: 1
+  });
+  persist(decks);
+  if (!el('listView').classList.contains('hidden')) renderHome();
+  return 'ok';
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = el('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
+}
+
+let selCtx = null, selTimer = null;
+function hideSelBtn() { el('selAddBtn').classList.add('hidden'); }
+
+function checkSelection() {
+  const btn = el('selAddBtn');
+  if (el('studyView').classList.contains('hidden') || state.mode !== 'sentence') { hideSelBtn(); return; }
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || sel.isCollapsed) { hideSelBtn(); return; }
+  const raw = sel.toString().replace(/\s+/g, ' ').trim();
+  if (!raw || raw.length > 40 || /[一-龥]/.test(raw) || !/[A-Za-z]/.test(raw)) { hideSelBtn(); return; }
+  const range = sel.getRangeAt(0);
+  const node = range.commonAncestorContainer;
+  const host = node.nodeType === 1 ? node : node.parentNode;
+  if (!host || !el('exLine').contains(host)) { hideSelBtn(); return; }
+  const word = raw.replace(/^[^A-Za-z]+/, '').replace(/[^A-Za-z'’\-]+$/, '');
+  if (!word) { hideSelBtn(); return; }
+  const rect = range.getBoundingClientRect();
+  if (!rect || (!rect.width && !rect.height)) { hideSelBtn(); return; }
+  selCtx = { word, item: state.queue[state.idx] };
+  btn.classList.remove('hidden');
+  const bw = btn.offsetWidth, bh = btn.offsetHeight;
+  let left = rect.left + rect.width / 2 - bw / 2;
+  let top = rect.top - bh - 8;
+  if (top < 8) top = rect.bottom + 8;
+  left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+  top = Math.max(8, Math.min(top, window.innerHeight - bh - 8));
+  btn.style.left = left + 'px';
+  btn.style.top = top + 'px';
+}
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selTimer);
+  selTimer = setTimeout(checkSelection, 80);
+});
+document.addEventListener('touchend', () => { setTimeout(checkSelection, 320); }, { passive: true });
+el('studyView').addEventListener('scroll', hideSelBtn, true);
+window.addEventListener('resize', hideSelBtn);
+document.addEventListener('mousedown', e => {
+  const b = el('selAddBtn');
+  if (e.target !== b && !b.contains(e.target)) hideSelBtn();
+});
+el('selAddBtn').addEventListener('mousedown', e => e.preventDefault());
+el('selAddBtn').onclick = () => {
+  if (!selCtx) return;
+  const { word, item } = selCtx;
+  const r = addToExtractDeck(word, item);
+  hideSelBtn();
+  if (r === 'dup') showToast('「' + word + '」已在「' + SENT_DECK_NAME + '」里');
+  else if (r === 'ok') showToast('已加入「' + SENT_DECK_NAME + '」：' + word);
+  selCtx = null;
+  const s = window.getSelection();
+  if (s) s.removeAllRanges();
 };
 
 syncLabels();
